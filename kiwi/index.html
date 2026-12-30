@@ -372,7 +372,8 @@ main {
 .food-row .step:active { background: var(--v-50); }
 .food-row .step:disabled { color: var(--line); }
 .food-row .qty { text-align: right; font-variant-numeric: tabular-nums; }
-.food-row .qty b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.food-row button.qty { min-height: 48px; padding: 0 2px; }
+.food-row .qty b { display: block; text-decoration: underline dotted var(--v-400); text-underline-offset: 3px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .food-row .qty .rule { height: 1px; background: var(--line); margin: 3px 0 3px auto; width: 100%; }
 .food-row .qty small { font-size: 11px; color: var(--muted); display: block; line-height: 1.25; white-space: nowrap; }
 .food-row .fname { min-width: 0; min-height: 44px; display: grid; align-content: center; }
@@ -394,6 +395,13 @@ main {
   transition: background .15s ease;
 }
 .check.on { background: var(--v-500); color: #fff; }
+.food-row .fname b { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.gram { display: grid; grid-template-columns: 48px 44px minmax(0, 1fr) 44px 48px; gap: 6px; }
+.gram .chip { padding: 0; justify-content: center; font-weight: 700; }
+.gram .input { text-align: center; font-size: 20px; font-weight: 700; padding: 10px 4px; -moz-appearance: textfield; }
+.gram .input::-webkit-inner-spin-button { display: none; }
+.chips.rayons { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; }
+.rayons .chip { flex: none; }
 .food-row .check { background-clip: content-box; padding: 9px; }
 
 .meal-head {
@@ -1282,7 +1290,594 @@ main {
     f.allergens = f.allergens ? f.allergens.split(",") : [];
     return f;
   });
+  // Complément ajouté au journal seulement : aucune recette ne s'en sert, d'où
+  // l'absence d'allergènes et le régime le plus large. Valeurs moyennes pour 100 g.
+  // [id, nom, emoji, kcal, protéines, glucides, lipides, portion, grammes, rayon, mots associés]
+  var PLUS = [
+    ["x-pain-noir", "Pain noir", "🍞", 220, 7, 42, 1.5, "tranche", 40, "feculent", "pain seigle allemand pumpernickel"],
+    ["x-pain-de-seigle", "Pain de seigle", "🍞", 240, 8, 47, 1.5, "tranche", 40, "feculent", "noir"],
+    ["x-pumpernickel", "Pumpernickel", "🍞", 200, 6, 38, 1.2, "tranche", 40, "feculent", "pain noir allemand"],
+    ["x-pain-aux-cereales", "Pain aux céréales", "🍞", 265, 10, 45, 4, "tranche", 45, "feculent", "graines"],
+    ["x-pain-blanc", "Pain blanc", "🥖", 270, 8.5, 54, 1.2, "tranche", 40, "feculent", ""],
+    ["x-baguette", "Baguette", "🥖", 280, 9, 57, 1.3, "morceau", 60, "feculent", "pain"],
+    ["x-baguette-tradition", "Baguette tradition", "🥖", 270, 9, 55, 1, "morceau", 60, "feculent", "pain"],
+    ["x-pain-de-mie-blanc", "Pain de mie blanc", "🍞", 275, 8, 49, 4, "tranche", 28, "feculent", "toast"],
+    ["x-pain-de-mie-complet", "Pain de mie complet", "🍞", 255, 9.5, 42, 4, "tranche", 28, "feculent", "toast"],
+    ["x-pain-sans-gluten", "Pain sans gluten", "🍞", 250, 4, 44, 5, "tranche", 35, "feculent", ""],
+    ["x-pain-au-levain", "Pain au levain", "🍞", 250, 8, 50, 1.2, "tranche", 45, "feculent", ""],
+    ["x-pain-pita", "Pain pita", "🫓", 270, 9, 54, 1.3, "pain", 60, "feculent", ""],
+    ["x-naan", "Naan", "🫓", 300, 9, 50, 7, "pain", 90, "feculent", ""],
+    ["x-naan-au-fromage", "Naan au fromage", "🫓", 325, 11, 42, 12, "pain", 110, "feculent", ""],
+    ["x-wrap-tortilla-de-ble", "Wrap tortilla de blé", "🌯", 310, 8, 51, 8, "galette", 60, "feculent", "fajita"],
+    ["x-tortilla-de-mais", "Tortilla de maïs", "🌮", 220, 5.5, 45, 2.8, "galette", 30, "feculent", "taco"],
+    ["x-bagel", "Bagel", "🥯", 270, 10, 52, 1.7, "pain", 85, "feculent", ""],
+    ["x-pain-a-hot-dog", "Pain à hot-dog", "🌭", 285, 8.5, 50, 5, "pain", 50, "feculent", ""],
+    ["x-biscotte", "Biscotte", "🍞", 390, 11, 75, 5, "biscotte", 9, "feculent", ""],
+    ["x-biscotte-complete", "Biscotte complète", "🍞", 375, 13, 65, 5, "biscotte", 9, "feculent", ""],
+    ["x-wasa-seigle", "Wasa seigle", "🍞", 335, 9, 63, 1.5, "tranche", 11, "feculent", "cracotte pain croustillant suédois"],
+    ["x-galette-de-riz", "Galette de riz", "🍘", 385, 8, 81, 3, "galette", 8, "feculent", ""],
+    ["x-galette-de-mais", "Galette de maïs", "🍘", 385, 8, 81, 2, "galette", 8, "feculent", ""],
+    ["x-croissant", "Croissant", "🥐", 420, 8, 46, 22, "croissant", 55, "feculent", "viennoiserie"],
+    ["x-pain-au-chocolat", "Pain au chocolat", "🥐", 425, 7.5, 47, 23, "pièce", 65, "feculent", "chocolatine viennoiserie"],
+    ["x-pain-aux-raisins", "Pain aux raisins", "🥐", 335, 6.5, 48, 13, "pièce", 100, "feculent", "viennoiserie"],
+    ["x-brioche", "Brioche", "🥐", 375, 8.5, 51, 15, "tranche", 40, "feculent", "viennoiserie"],
+    ["x-pain-au-lait", "Pain au lait", "🥐", 365, 9, 52, 13, "pain", 35, "feculent", "viennoiserie"],
+    ["x-chausson-aux-pommes", "Chausson aux pommes", "🥐", 340, 4, 42, 17, "pièce", 100, "feculent", "viennoiserie"],
+    ["x-riz-blanc-cuit", "Riz blanc cuit", "🍚", 130, 2.7, 28, 0.3, "portion", 150, "feculent", "basmati"],
+    ["x-riz-complet-cuit", "Riz complet cuit", "🍚", 125, 2.8, 25, 1, "portion", 150, "feculent", ""],
+    ["x-riz-thai-cuit", "Riz thaï cuit", "🍚", 130, 2.5, 28, 0.3, "portion", 150, "feculent", "jasmin"],
+    ["x-riz-sauvage-cuit", "Riz sauvage cuit", "🍚", 105, 4, 20, 0.4, "portion", 150, "feculent", ""],
+    ["x-pates-cuites", "Pâtes cuites", "🍝", 140, 5, 27, 0.9, "portion", 180, "feculent", "spaghetti coquillettes penne"],
+    ["x-pates-completes-cuites", "Pâtes complètes cuites", "🍝", 130, 5.3, 24, 1, "portion", 180, "feculent", ""],
+    ["x-pates-fraiches-cuites", "Pâtes fraîches cuites", "🍝", 150, 6, 28, 1.5, "portion", 180, "feculent", "tagliatelles"],
+    ["x-pates-de-lentilles-cuites", "Pâtes de lentilles cuites", "🍝", 140, 11, 21, 0.9, "portion", 180, "feculent", "corail"],
+    ["x-gnocchis", "Gnocchis", "🥔", 160, 4, 33, 1, "portion", 180, "feculent", ""],
+    ["x-ravioles-fromage", "Ravioles fromage", "🥟", 260, 10, 34, 9, "portion", 150, "feculent", "ravioli"],
+    ["x-nouilles-de-riz-cuites", "Nouilles de riz cuites", "🍜", 110, 1.8, 24, 0.2, "portion", 180, "feculent", ""],
+    ["x-nouilles-soba-cuites", "Nouilles soba cuites", "🍜", 100, 5, 21, 0.1, "portion", 180, "feculent", "sarrasin"],
+    ["x-vermicelles-de-riz-secs", "Vermicelles de riz secs", "🍜", 350, 6, 80, 0.6, "portion", 50, "feculent", ""],
+    ["x-semoule-cuite", "Semoule cuite", "🌾", 125, 4, 25, 0.5, "portion", 150, "feculent", "couscous"],
+    ["x-semoule-seche", "Semoule sèche", "🌾", 355, 12, 71, 1.5, "portion", 60, "feculent", "couscous"],
+    ["x-boulgour-cuit", "Boulgour cuit", "🌾", 90, 3, 17, 0.3, "portion", 150, "feculent", ""],
+    ["x-quinoa-cuit", "Quinoa cuit", "🌾", 120, 4.4, 21, 1.9, "portion", 150, "feculent", ""],
+    ["x-sarrasin-cuit", "Sarrasin cuit", "🌾", 95, 3.4, 19, 0.6, "portion", 150, "feculent", "kasha"],
+    ["x-millet-cuit", "Millet cuit", "🌾", 119, 3.5, 23, 1, "portion", 150, "feculent", ""],
+    ["x-epeautre-cuit", "Épeautre cuit", "🌾", 125, 5.5, 24, 0.9, "portion", 150, "feculent", "petit"],
+    ["x-orge-perle-cuit", "Orge perlé cuit", "🌾", 123, 2.3, 26, 0.4, "portion", 150, "feculent", ""],
+    ["x-polenta-cuite", "Polenta cuite", "🌽", 70, 1.6, 15, 0.3, "portion", 200, "feculent", "maïs"],
+    ["x-ble-precuit-cuit", "Blé précuit cuit", "🌾", 130, 4.5, 26, 0.8, "portion", 150, "feculent", "ebly"],
+    ["x-pommes-de-terre-vapeur", "Pommes de terre vapeur", "🥔", 82, 1.9, 18, 0.1, "portion", 200, "feculent", "eau bouillies cuites"],
+    ["x-pommes-de-terre-au-four", "Pommes de terre au four", "🥔", 95, 2.5, 20, 0.2, "portion", 200, "feculent", ""],
+    ["x-pommes-de-terre-sautees", "Pommes de terre sautées", "🥔", 155, 2.5, 21, 7, "portion", 200, "feculent", "rissolées"],
+    ["x-puree-de-pommes-de-terre", "Purée de pommes de terre", "🥔", 95, 2, 14, 3.5, "portion", 200, "feculent", "maison"],
+    ["x-frites", "Frites", "🍟", 290, 3.5, 37, 14, "portion", 150, "feculent", ""],
+    ["x-frites-au-four", "Frites au four", "🍟", 200, 3, 31, 7, "portion", 150, "feculent", ""],
+    ["x-potatoes", "Potatoes", "🥔", 190, 3, 27, 8, "portion", 150, "feculent", ""],
+    ["x-patate-douce-cuite", "Patate douce cuite", "🍠", 80, 1.6, 18, 0.1, "portion", 200, "feculent", ""],
+    ["x-manioc-cuit", "Manioc cuit", "🍠", 150, 1.2, 36, 0.3, "portion", 150, "feculent", ""],
+    ["x-banane-plantain-cuite", "Banane plantain cuite", "🍌", 120, 1, 29, 0.2, "portion", 150, "feculent", ""],
+    ["x-chataignes-cuites", "Châtaignes cuites", "🌰", 170, 3, 34, 2, "portion", 80, "feculent", "marrons"],
+    ["x-farine-de-ble", "Farine de blé", "🌾", 350, 10, 74, 1, "c. à soupe", 10, "feculent", ""],
+    ["x-farine-complete", "Farine complète", "🌾", 340, 12, 64, 2, "c. à soupe", 10, "feculent", ""],
+    ["x-farine-de-sarrasin", "Farine de sarrasin", "🌾", 345, 11, 68, 2.5, "c. à soupe", 10, "feculent", ""],
+    ["x-maizena", "Maïzena", "🌽", 355, 0.4, 88, 0.1, "c. à soupe", 10, "feculent", "fécule maïs"],
+    ["x-chapelure", "Chapelure", "🍞", 370, 12, 72, 3, "c. à soupe", 10, "feculent", ""],
+    ["x-muesli", "Muesli", "🥣", 370, 10, 60, 8, "portion", 50, "feculent", ""],
+    ["x-corn-flakes", "Corn flakes", "🥣", 375, 7.5, 84, 0.9, "portion", 40, "feculent", "céréales"],
+    ["x-cereales-completes", "Céréales complètes", "🥣", 365, 10, 70, 3, "portion", 40, "feculent", "fitness spécial k"],
+    ["x-cereales-au-chocolat", "Céréales au chocolat", "🥣", 385, 7, 78, 4.5, "portion", 40, "feculent", ""],
+    ["x-son-d-avoine", "Son d'avoine", "🌾", 345, 17, 50, 8, "c. à soupe", 12, "feculent", ""],
+    ["x-germe-de-ble", "Germe de blé", "🌾", 360, 27, 38, 10, "c. à soupe", 8, "feculent", ""],
+    ["x-lentilles-vertes-cuites", "Lentilles vertes cuites", "🫘", 115, 9, 17, 0.5, "portion", 150, "feculent", ""],
+    ["x-lentilles-corail-cuites", "Lentilles corail cuites", "🫘", 110, 8, 18, 0.5, "portion", 150, "feculent", ""],
+    ["x-lentilles-noires-cuites", "Lentilles noires cuites", "🫘", 115, 9, 17, 0.5, "portion", 150, "feculent", "beluga"],
+    ["x-haricots-noirs-cuits", "Haricots noirs cuits", "🫘", 130, 9, 20, 0.5, "portion", 150, "feculent", ""],
+    ["x-flageolets-cuits", "Flageolets cuits", "🫘", 100, 7, 15, 0.6, "portion", 150, "feculent", ""],
+    ["x-feves-cuites", "Fèves cuites", "🫛", 80, 7.5, 10, 0.5, "portion", 150, "feculent", ""],
+    ["x-pois-casses-cuits", "Pois cassés cuits", "🫛", 120, 8.5, 19, 0.5, "portion", 150, "feculent", ""],
+    ["x-pate-feuilletee", "Pâte feuilletée", "🥐", 400, 6, 38, 25, "part", 40, "feculent", ""],
+    ["x-pate-brisee", "Pâte brisée", "🥧", 420, 6, 45, 24, "part", 40, "feculent", ""],
+    ["x-pate-a-pizza", "Pâte à pizza", "🍕", 260, 8, 49, 3, "part", 70, "feculent", ""],
+    ["x-artichaut", "Artichaut", "🌱", 45, 3, 6, 0.2, "artichaut", 120, "legume", ""],
+    ["x-coeurs-d-artichaut", "Cœurs d'artichaut", "🌱", 35, 2.5, 4, 0.3, "portion", 100, "legume", ""],
+    ["x-asperges", "Asperges", "🌱", 25, 2.5, 2.5, 0.2, "portion", 150, "legume", ""],
+    ["x-betterave-cuite", "Betterave cuite", "🟣", 45, 1.7, 8.5, 0.1, "portion", 100, "legume", ""],
+    ["x-blette", "Blette", "🥬", 20, 1.8, 2, 0.2, "portion", 200, "legume", ""],
+    ["x-celeri-rave", "Céleri-rave", "🥬", 35, 1.4, 5, 0.3, "portion", 100, "legume", ""],
+    ["x-celeri-branche", "Céleri branche", "🥬", 16, 0.7, 2, 0.2, "branche", 40, "legume", ""],
+    ["x-champignons-cuits", "Champignons cuits", "🍄", 28, 3, 2, 0.5, "portion", 120, "legume", ""],
+    ["x-cepes", "Cèpes", "🍄", 30, 3, 2, 0.5, "portion", 120, "legume", ""],
+    ["x-shiitakes", "Shiitakés", "🍄", 35, 2.3, 5, 0.4, "portion", 80, "legume", ""],
+    ["x-chou-blanc", "Chou blanc", "🥬", 25, 1.3, 4, 0.1, "portion", 150, "legume", ""],
+    ["x-chou-rouge", "Chou rouge", "🥬", 30, 1.4, 5, 0.2, "portion", 150, "legume", ""],
+    ["x-chou-vert", "Chou vert", "🥬", 28, 2, 4, 0.3, "portion", 200, "legume", ""],
+    ["x-chou-frise-kale", "Chou frisé kale", "🥬", 40, 3.5, 4.5, 1, "portion", 80, "legume", ""],
+    ["x-chou-chinois", "Chou chinois", "🥬", 14, 1.2, 2, 0.2, "portion", 150, "legume", "pak choï"],
+    ["x-chou-fleur", "Chou-fleur", "🥦", 25, 2, 3, 0.3, "portion", 200, "legume", ""],
+    ["x-chou-romanesco", "Chou romanesco", "🥦", 27, 2.5, 3, 0.3, "portion", 200, "legume", ""],
+    ["x-choux-de-bruxelles", "Choux de Bruxelles", "🥬", 43, 3.5, 5.5, 0.4, "portion", 150, "legume", ""],
+    ["x-choucroute-nature", "Choucroute nature", "🥬", 20, 1.1, 2, 0.2, "portion", 200, "legume", "chou"],
+    ["x-courge-butternut", "Courge butternut", "🎃", 45, 1, 10, 0.1, "portion", 200, "legume", ""],
+    ["x-potimarron", "Potimarron", "🎃", 40, 1.4, 8, 0.3, "portion", 200, "legume", ""],
+    ["x-cornichons", "Cornichons", "🥒", 15, 0.6, 1.8, 0.2, "cornichon", 8, "legume", ""],
+    ["x-endive", "Endive", "🥬", 17, 1, 2.5, 0.1, "endive", 130, "legume", "chicon"],
+    ["x-epinards-cuits", "Épinards cuits", "🥬", 25, 3, 1.5, 0.4, "portion", 200, "legume", ""],
+    ["x-fenouil", "Fenouil", "🌱", 25, 1.2, 3.5, 0.2, "bulbe", 200, "legume", ""],
+    ["x-fenouil-cuit", "Fenouil cuit", "🌱", 20, 1, 3, 0.2, "portion", 150, "legume", ""],
+    ["x-germes-de-soja", "Germes de soja", "🌱", 30, 3, 3.5, 0.2, "portion", 80, "legume", "haricot mungo"],
+    ["x-laitue", "Laitue", "🥬", 15, 1.3, 1.5, 0.2, "bol", 60, "legume", "salade"],
+    ["x-mache", "Mâche", "🥬", 20, 2, 1.5, 0.4, "bol", 50, "legume", "salade"],
+    ["x-roquette", "Roquette", "🥬", 25, 2.6, 2, 0.6, "bol", 40, "legume", "salade"],
+    ["x-batavia", "Batavia", "🥬", 15, 1.3, 1.5, 0.2, "bol", 60, "legume", "salade"],
+    ["x-iceberg", "Iceberg", "🥬", 14, 0.9, 2, 0.1, "bol", 60, "legume", "salade"],
+    ["x-navet", "Navet", "🌱", 25, 0.9, 4.5, 0.1, "navet", 120, "legume", ""],
+    ["x-panais", "Panais", "🥕", 75, 1.4, 14, 0.4, "panais", 120, "legume", ""],
+    ["x-poireau", "Poireau", "🥬", 30, 1.5, 4.5, 0.3, "poireau", 150, "legume", ""],
+    ["x-poivron-vert", "Poivron vert", "🫑", 21, 0.9, 3.5, 0.2, "poivron", 150, "legume", ""],
+    ["x-poivron-jaune", "Poivron jaune", "🫑", 28, 1, 5, 0.2, "poivron", 150, "legume", ""],
+    ["x-radis", "Radis", "🌱", 16, 0.8, 2, 0.1, "botte", 100, "legume", ""],
+    ["x-radis-noir", "Radis noir", "🌱", 20, 1, 3, 0.1, "portion", 60, "legume", ""],
+    ["x-salsifis", "Salsifis", "🌱", 55, 2.5, 10, 0.2, "portion", 150, "legume", ""],
+    ["x-topinambour", "Topinambour", "🥔", 65, 2, 14, 0.1, "portion", 150, "legume", ""],
+    ["x-tomates-sechees-a-l-huile", "Tomates séchées à l'huile", "🍅", 215, 5, 15, 14, "portion", 30, "legume", ""],
+    ["x-puree-de-tomates", "Purée de tomates", "🥫", 35, 1.5, 6, 0.2, "portion", 100, "legume", "coulis passata"],
+    ["x-concentre-de-tomates", "Concentré de tomates", "🥫", 85, 4.5, 15, 0.5, "c. à soupe", 18, "legume", ""],
+    ["x-courgette-cuite", "Courgette cuite", "🥒", 18, 1.1, 2.3, 0.3, "portion", 200, "legume", ""],
+    ["x-aubergine-cuite", "Aubergine cuite", "🍆", 33, 0.8, 6, 0.3, "portion", 200, "legume", ""],
+    ["x-brocoli-cuit", "Brocoli cuit", "🥦", 30, 2.8, 3, 0.4, "portion", 200, "legume", ""],
+    ["x-carottes-cuites", "Carottes cuites", "🥕", 35, 0.8, 6.5, 0.2, "portion", 150, "legume", ""],
+    ["x-haricots-verts-cuits", "Haricots verts cuits", "🫛", 30, 1.8, 4, 0.2, "portion", 200, "legume", ""],
+    ["x-petits-pois-carottes", "Petits pois carottes", "🫛", 60, 3, 9, 0.6, "portion", 150, "legume", "boîte"],
+    ["x-macedoine-de-legumes", "Macédoine de légumes", "🥕", 50, 2.3, 8, 0.3, "portion", 150, "legume", ""],
+    ["x-poelee-de-legumes", "Poêlée de légumes", "🥘", 60, 2, 6, 2.8, "portion", 200, "legume", "surgelée"],
+    ["x-algue-nori", "Algue nori", "🌿", 300, 40, 10, 3, "feuille", 3, "legume", "sushi"],
+    ["x-persil", "Persil", "🌿", 35, 3, 3, 0.8, "c. à soupe", 4, "legume", "herbes"],
+    ["x-basilic", "Basilic", "🌿", 25, 3, 1.5, 0.6, "c. à soupe", 3, "legume", "herbes"],
+    ["x-gingembre", "Gingembre", "🫚", 70, 1.7, 14, 0.8, "morceau", 10, "legume", ""],
+    ["x-coeurs-de-palmier", "Cœurs de palmier", "🌴", 25, 2.5, 2.5, 0.5, "portion", 80, "legume", ""],
+    ["x-olives-vertes", "Olives vertes", "🫒", 145, 1.2, 1, 15, "olive", 4, "legume", ""],
+    ["x-olives-noires", "Olives noires", "🫒", 160, 1.2, 2, 16, "olive", 4, "legume", ""],
+    ["x-clementine", "Clémentine", "🍊", 47, 0.8, 9.5, 0.2, "clémentine", 70, "fruit", "mandarine agrume"],
+    ["x-mandarine", "Mandarine", "🍊", 50, 0.8, 10.5, 0.3, "mandarine", 80, "fruit", "clémentine agrume"],
+    ["x-pamplemousse", "Pamplemousse", "🍊", 38, 0.7, 7.5, 0.1, "demi-pamplemousse", 150, "fruit", "pomelo agrume"],
+    ["x-citron-vert", "Citron vert", "🍋", 30, 0.7, 3, 0.2, "citron", 60, "fruit", "lime"],
+    ["x-abricot", "Abricot", "🍑", 46, 1, 9, 0.2, "abricot", 45, "fruit", ""],
+    ["x-peche", "Pêche", "🍑", 40, 0.9, 8.5, 0.2, "pêche", 140, "fruit", ""],
+    ["x-nectarine", "Nectarine", "🍑", 44, 1.1, 9, 0.3, "nectarine", 130, "fruit", "brugnon"],
+    ["x-prune", "Prune", "🟣", 48, 0.7, 10, 0.3, "prune", 50, "fruit", ""],
+    ["x-mirabelle", "Mirabelle", "🟡", 60, 0.8, 13, 0.2, "mirabelle", 10, "fruit", ""],
+    ["x-reine-claude", "Reine-claude", "🟢", 65, 0.8, 14, 0.2, "prune", 35, "fruit", ""],
+    ["x-cerises", "Cerises", "🍒", 63, 1.1, 14, 0.3, "poignée", 100, "fruit", ""],
+    ["x-framboises", "Framboises", "🍓", 45, 1.3, 5.5, 0.6, "coupelle", 120, "fruit", ""],
+    ["x-myrtilles", "Myrtilles", "🫐", 57, 0.7, 12, 0.3, "coupelle", 100, "fruit", ""],
+    ["x-mures", "Mûres", "🫐", 45, 1.3, 6, 0.6, "coupelle", 100, "fruit", ""],
+    ["x-groseilles", "Groseilles", "🍒", 50, 1.2, 8, 0.3, "coupelle", 100, "fruit", ""],
+    ["x-cassis", "Cassis", "🫐", 65, 1.3, 10, 0.5, "coupelle", 100, "fruit", ""],
+    ["x-melon", "Melon", "🍈", 34, 0.8, 7, 0.2, "quart", 200, "fruit", ""],
+    ["x-pasteque", "Pastèque", "🍉", 32, 0.6, 7, 0.2, "tranche", 250, "fruit", ""],
+    ["x-ananas", "Ananas", "🍍", 52, 0.5, 12, 0.1, "tranche", 80, "fruit", ""],
+    ["x-papaye", "Papaye", "🥭", 43, 0.5, 9, 0.3, "portion", 150, "fruit", ""],
+    ["x-grenade", "Grenade", "🔴", 80, 1.5, 16, 1.2, "demi-grenade", 100, "fruit", ""],
+    ["x-fruit-de-la-passion", "Fruit de la passion", "🟣", 85, 2.2, 13, 0.7, "fruit", 25, "fruit", ""],
+    ["x-litchi", "Litchi", "🔴", 66, 0.8, 15, 0.4, "litchi", 12, "fruit", ""],
+    ["x-kaki", "Kaki", "🟠", 70, 0.6, 17, 0.2, "kaki", 170, "fruit", ""],
+    ["x-coing", "Coing", "🍐", 50, 0.4, 12, 0.1, "coing", 150, "fruit", ""],
+    ["x-rhubarbe", "Rhubarbe", "🌱", 18, 0.8, 2, 0.1, "portion", 150, "fruit", ""],
+    ["x-noix-de-coco-fraiche", "Noix de coco fraîche", "🥥", 355, 3.3, 6, 34, "morceau", 30, "fruit", ""],
+    ["x-noix-de-coco-rapee", "Noix de coco râpée", "🥥", 670, 7, 8, 65, "c. à soupe", 7, "fruit", ""],
+    ["x-kiwi-jaune", "Kiwi jaune", "🥝", 63, 1, 14, 0.3, "kiwi", 90, "fruit", "gold"],
+    ["x-salade-de-fruits", "Salade de fruits", "🍇", 60, 0.6, 13, 0.1, "coupelle", 150, "fruit", ""],
+    ["x-pruneaux", "Pruneaux", "🟣", 240, 2.2, 57, 0.4, "pruneau", 9, "fruit", ""],
+    ["x-abricots-secs", "Abricots secs", "🍑", 240, 3, 53, 0.5, "abricot", 8, "fruit", ""],
+    ["x-raisins-secs", "Raisins secs", "🍇", 300, 3, 70, 0.5, "c. à soupe", 12, "fruit", ""],
+    ["x-figues-seches", "Figues sèches", "🟤", 255, 3.3, 55, 1, "figue", 20, "fruit", ""],
+    ["x-cranberries-sechees", "Cranberries séchées", "🔴", 325, 0.2, 80, 1.1, "c. à soupe", 12, "fruit", ""],
+    ["x-bananes-sechees", "Bananes séchées", "🍌", 340, 3.9, 78, 1, "portion", 30, "fruit", ""],
+    ["x-mangue-sechee", "Mangue séchée", "🥭", 320, 2.5, 75, 0.8, "portion", 30, "fruit", ""],
+    ["x-compote-sucree", "Compote sucrée", "🍏", 80, 0.3, 19, 0.1, "pot", 100, "fruit", "pomme"],
+    ["x-escalope-de-poulet-cuite", "Escalope de poulet cuite", "🍗", 155, 30, 0, 3.6, "escalope", 120, "proteine", "blanc"],
+    ["x-cuisse-de-poulet", "Cuisse de poulet", "🍗", 185, 25, 0, 9.5, "cuisse", 120, "proteine", "rôtie"],
+    ["x-poulet-roti-avec-peau", "Poulet rôti avec peau", "🍗", 215, 26, 0, 12, "portion", 130, "proteine", ""],
+    ["x-ailes-de-poulet", "Ailes de poulet", "🍗", 250, 25, 0, 16, "aile", 35, "proteine", ""],
+    ["x-nuggets-de-poulet", "Nuggets de poulet", "🍗", 250, 14, 17, 14, "nugget", 20, "proteine", ""],
+    ["x-cordon-bleu", "Cordon bleu", "🍗", 235, 14, 14, 13, "pièce", 100, "proteine", ""],
+    ["x-escalope-panee", "Escalope panée", "🍗", 225, 18, 14, 10, "pièce", 120, "proteine", "poulet"],
+    ["x-escalope-de-dinde", "Escalope de dinde", "🦃", 115, 25, 0, 1.5, "escalope", 120, "proteine", ""],
+    ["x-blanc-de-dinde-en-tranches", "Blanc de dinde en tranches", "🦃", 105, 21, 1.5, 1.6, "tranche", 30, "proteine", "jambon"],
+    ["x-blanc-de-poulet-en-tranches", "Blanc de poulet en tranches", "🍗", 105, 21, 1.5, 1.6, "tranche", 30, "proteine", "jambon"],
+    ["x-steak-hache-5", "Steak haché 5%", "🥩", 130, 21, 0, 5, "steak", 100, "proteine", "bœuf viande hachée"],
+    ["x-steak-hache-15", "Steak haché 15%", "🥩", 210, 19, 0, 15, "steak", 100, "proteine", "bœuf viande hachée"],
+    ["x-steak-hache-20", "Steak haché 20%", "🥩", 250, 17.5, 0, 20, "steak", 100, "proteine", "bœuf viande hachée"],
+    ["x-entrecote", "Entrecôte", "🥩", 230, 22, 0, 16, "pièce", 180, "proteine", "bœuf"],
+    ["x-faux-filet", "Faux-filet", "🥩", 185, 23, 0, 10, "pièce", 160, "proteine", "bœuf"],
+    ["x-filet-de-boeuf", "Filet de bœuf", "🥩", 150, 22, 0, 7, "pièce", 140, "proteine", "tournedos"],
+    ["x-rumsteck", "Rumsteck", "🥩", 130, 22, 0, 4.5, "pièce", 140, "proteine", "bœuf steak"],
+    ["x-rosbif", "Rosbif", "🥩", 140, 24, 0, 4.5, "tranche", 40, "proteine", "bœuf"],
+    ["x-boeuf-a-braiser-cuit", "Bœuf à braiser cuit", "🥩", 230, 30, 0, 12, "portion", 130, "proteine", "paleron bourguignon"],
+    ["x-carpaccio-de-boeuf", "Carpaccio de bœuf", "🥩", 130, 21, 0, 5, "portion", 100, "proteine", ""],
+    ["x-escalope-de-veau", "Escalope de veau", "🥩", 120, 22, 0, 3, "escalope", 120, "proteine", ""],
+    ["x-cote-de-veau", "Côte de veau", "🥩", 180, 21, 0, 10.5, "côte", 150, "proteine", ""],
+    ["x-cotelette-d-agneau", "Côtelette d'agneau", "🍖", 270, 19, 0, 22, "côtelette", 70, "proteine", ""],
+    ["x-gigot-d-agneau", "Gigot d'agneau", "🍖", 215, 26, 0, 12, "tranche", 100, "proteine", ""],
+    ["x-cote-de-porc", "Côte de porc", "🥩", 210, 24, 0, 12, "côte", 140, "proteine", ""],
+    ["x-filet-mignon-de-porc", "Filet mignon de porc", "🥩", 130, 22, 0, 4.5, "portion", 130, "proteine", ""],
+    ["x-roti-de-porc", "Rôti de porc", "🥩", 180, 26, 0, 8.5, "tranche", 60, "proteine", ""],
+    ["x-magret-de-canard", "Magret de canard", "🦆", 205, 20, 0, 14, "demi-magret", 170, "proteine", ""],
+    ["x-confit-de-canard", "Confit de canard", "🦆", 290, 26, 0, 21, "cuisse", 150, "proteine", ""],
+    ["x-lapin", "Lapin", "🐇", 150, 24, 0, 6, "portion", 150, "proteine", ""],
+    ["x-foie-de-veau", "Foie de veau", "🥩", 140, 20, 4, 4.5, "tranche", 120, "proteine", ""],
+    ["x-foies-de-volaille", "Foies de volaille", "🍗", 130, 19, 1, 5, "portion", 100, "proteine", ""],
+    ["x-boudin-noir", "Boudin noir", "🌭", 330, 12, 4, 29, "boudin", 120, "proteine", ""],
+    ["x-boudin-blanc", "Boudin blanc", "🌭", 245, 10, 6, 20, "boudin", 120, "proteine", ""],
+    ["x-saucisse-de-toulouse", "Saucisse de Toulouse", "🌭", 290, 16, 1, 25, "saucisse", 120, "proteine", ""],
+    ["x-saucisse-de-strasbourg", "Saucisse de Strasbourg", "🌭", 290, 12, 2, 26, "saucisse", 50, "proteine", "knacki"],
+    ["x-saucisse-de-volaille", "Saucisse de volaille", "🌭", 190, 15, 2, 13, "saucisse", 50, "proteine", ""],
+    ["x-merguez", "Merguez", "🌭", 290, 15, 1.5, 25, "merguez", 55, "proteine", ""],
+    ["x-chipolata", "Chipolata", "🌭", 290, 16, 1, 25, "chipolata", 55, "proteine", "saucisse"],
+    ["x-lardons-fumes", "Lardons fumés", "🥓", 275, 16, 1, 23, "portion", 50, "proteine", ""],
+    ["x-bacon", "Bacon", "🥓", 130, 21, 1, 5, "tranche", 12, "proteine", ""],
+    ["x-poitrine-fumee", "Poitrine fumée", "🥓", 330, 15, 1, 30, "tranche", 20, "proteine", ""],
+    ["x-jambon-cru", "Jambon cru", "🥓", 230, 26, 0.5, 14, "tranche", 20, "proteine", "serrano bayonne parme"],
+    ["x-bresaola", "Bresaola", "🥩", 160, 32, 0.5, 3.5, "tranche", 10, "proteine", "viande des grisons"],
+    ["x-saucisson-sec", "Saucisson sec", "🌭", 420, 26, 2, 34, "rondelle", 7, "proteine", ""],
+    ["x-chorizo", "Chorizo", "🌭", 430, 23, 2.5, 37, "rondelle", 7, "proteine", ""],
+    ["x-salami", "Salami", "🌭", 400, 21, 2, 34, "tranche", 10, "proteine", ""],
+    ["x-mortadelle", "Mortadelle", "🌭", 300, 15, 2, 26, "tranche", 20, "proteine", ""],
+    ["x-pate-de-campagne", "Pâté de campagne", "🥫", 310, 14, 4, 26, "tranche", 40, "proteine", ""],
+    ["x-rillettes", "Rillettes", "🥫", 420, 15, 0.5, 40, "portion", 30, "proteine", "porc"],
+    ["x-foie-gras", "Foie gras", "🥫", 480, 8, 3, 49, "tranche", 40, "proteine", ""],
+    ["x-mousse-de-canard", "Mousse de canard", "🥫", 330, 9, 4, 31, "portion", 30, "proteine", "pâté"],
+    ["x-saumon-fume", "Saumon fumé", "🐟", 185, 22, 0.5, 10.5, "tranche", 35, "proteine", ""],
+    ["x-truite", "Truite", "🐟", 145, 20, 0, 7, "filet", 120, "proteine", ""],
+    ["x-truite-fumee", "Truite fumée", "🐟", 160, 22, 0.5, 7.5, "tranche", 35, "proteine", ""],
+    ["x-thon-frais", "Thon frais", "🐟", 140, 24, 0, 5, "pavé", 140, "proteine", ""],
+    ["x-thon-a-l-huile", "Thon à l'huile", "🥫", 190, 26, 0, 10, "boîte", 100, "proteine", ""],
+    ["x-sardines-a-l-huile", "Sardines à l'huile", "🥫", 215, 24, 0, 13, "sardine", 25, "proteine", ""],
+    ["x-sardines-fraiches", "Sardines fraîches", "🐟", 165, 20, 0, 9.5, "sardine", 50, "proteine", ""],
+    ["x-maquereau", "Maquereau", "🐟", 220, 19, 0, 16, "filet", 100, "proteine", ""],
+    ["x-maquereau-a-la-moutarde", "Maquereau à la moutarde", "🥫", 190, 14, 3, 13, "boîte", 110, "proteine", ""],
+    ["x-hareng-fume", "Hareng fumé", "🐟", 210, 21, 0, 14, "filet", 70, "proteine", ""],
+    ["x-anchois", "Anchois", "🐟", 180, 25, 0, 9, "filet", 4, "proteine", ""],
+    ["x-colin", "Colin", "🐟", 80, 17.5, 0, 1, "filet", 130, "proteine", "lieu merlu"],
+    ["x-merlan", "Merlan", "🐟", 82, 18, 0, 0.9, "filet", 120, "proteine", ""],
+    ["x-sole", "Sole", "🐟", 80, 17, 0, 1.2, "filet", 120, "proteine", ""],
+    ["x-dorade", "Dorade", "🐟", 115, 20, 0, 4, "filet", 120, "proteine", "daurade"],
+    ["x-bar", "Bar", "🐟", 120, 20, 0, 4.5, "filet", 120, "proteine", "loup"],
+    ["x-lotte", "Lotte", "🐟", 72, 16, 0, 0.7, "portion", 150, "proteine", ""],
+    ["x-fletan", "Flétan", "🐟", 110, 20, 0, 3, "pavé", 130, "proteine", ""],
+    ["x-poisson-pane", "Poisson pané", "🐟", 210, 12, 18, 10, "bâtonnet", 28, "proteine", ""],
+    ["x-surimi", "Surimi", "🦀", 105, 8, 13, 2.5, "bâtonnet", 16, "proteine", "crabe"],
+    ["x-crabe", "Crabe", "🦀", 90, 19, 0.5, 1.3, "portion", 80, "proteine", ""],
+    ["x-langoustines", "Langoustines", "🦞", 90, 19, 0.5, 1, "portion", 100, "proteine", ""],
+    ["x-homard", "Homard", "🦞", 95, 20, 0.5, 1.2, "portion", 120, "proteine", ""],
+    ["x-moules-cuites", "Moules cuites", "🦪", 110, 17, 4, 3, "portion", 150, "proteine", ""],
+    ["x-huitres", "Huîtres", "🦪", 68, 8, 4, 2, "huître", 15, "proteine", ""],
+    ["x-saint-jacques", "Saint-Jacques", "🐚", 85, 17, 2.5, 0.6, "noix", 25, "proteine", "coquilles"],
+    ["x-calamars", "Calamars", "🦑", 90, 16, 2.5, 1.4, "portion", 130, "proteine", "encornet"],
+    ["x-beignets-de-calamars", "Beignets de calamars", "🦑", 220, 10, 20, 11, "anneau", 20, "proteine", "calamar frit"],
+    ["x-poulpe", "Poulpe", "🐙", 85, 15, 2, 1, "portion", 120, "proteine", ""],
+    ["x-oeufs-de-lump", "Œufs de lump", "🐟", 110, 13, 3, 5, "c. à café", 8, "proteine", ""],
+    ["x-tarama", "Tarama", "🐟", 500, 5, 7, 50, "c. à soupe", 20, "proteine", ""],
+    ["x-blanc-d-oeuf", "Blanc d'œuf", "🥚", 48, 10.5, 0.8, 0.1, "blanc", 33, "proteine", ""],
+    ["x-jaune-d-oeuf", "Jaune d'œuf", "🥚", 340, 16, 1, 30, "jaune", 18, "proteine", ""],
+    ["x-oeuf-dur", "Œuf dur", "🥚", 143, 12.5, 0.7, 10, "œuf", 50, "proteine", ""],
+    ["x-oeufs-brouilles", "Œufs brouillés", "🍳", 165, 11, 1.5, 13, "portion", 120, "proteine", ""],
+    ["x-tofu-soyeux", "Tofu soyeux", "🧊", 55, 5, 2, 3, "portion", 100, "proteine", ""],
+    ["x-tofu-fume", "Tofu fumé", "🧊", 165, 17, 2, 10, "portion", 100, "proteine", ""],
+    ["x-tempeh", "Tempeh", "🧊", 180, 19, 6, 9, "portion", 100, "proteine", ""],
+    ["x-seitan", "Seitan", "🧊", 130, 24, 5, 1.5, "portion", 100, "proteine", ""],
+    ["x-proteines-de-soja-texturees", "Protéines de soja texturées", "🫘", 340, 50, 25, 2, "portion", 30, "proteine", ""],
+    ["x-steak-vegetal", "Steak végétal", "🌱", 190, 16, 8, 10, "steak", 90, "proteine", "végétarien soja"],
+    ["x-falafel", "Falafel", "🧆", 270, 10, 26, 13, "boulette", 20, "proteine", ""],
+    ["x-barre-proteinee", "Barre protéinée", "🍫", 360, 33, 35, 11, "barre", 50, "proteine", ""],
+    ["x-lait-entier", "Lait entier", "🥛", 65, 3.3, 4.8, 3.6, "verre", 200, "laitier", ""],
+    ["x-lait-de-chevre", "Lait de chèvre", "🥛", 65, 3.4, 4.4, 3.8, "verre", 200, "laitier", ""],
+    ["x-lait-sans-lactose", "Lait sans lactose", "🥛", 46, 3.3, 4.8, 1.5, "verre", 200, "laitier", ""],
+    ["x-boisson-au-soja", "Boisson au soja", "🥛", 40, 3.5, 1.5, 2, "verre", 200, "laitier", "lait végétal"],
+    ["x-boisson-a-l-avoine", "Boisson à l'avoine", "🥛", 45, 0.8, 7.5, 1.3, "verre", 200, "laitier", "lait végétal"],
+    ["x-boisson-au-riz", "Boisson au riz", "🥛", 50, 0.2, 10, 1, "verre", 200, "laitier", "lait végétal"],
+    ["x-lait-de-coco", "Lait de coco", "🥥", 190, 1.8, 3, 19, "portion", 100, "laitier", ""],
+    ["x-lait-en-poudre", "Lait en poudre", "🥛", 360, 35, 52, 1, "c. à soupe", 8, "laitier", ""],
+    ["x-fromage-blanc-nature", "Fromage blanc nature", "🍶", 75, 7.5, 4.5, 3, "portion", 150, "laitier", ""],
+    ["x-fromage-blanc-entier", "Fromage blanc entier", "🍶", 110, 7.5, 3.5, 7.5, "portion", 150, "laitier", "40%"],
+    ["x-petit-suisse", "Petit-suisse", "🍶", 135, 9, 3.5, 9.5, "pot", 60, "laitier", ""],
+    ["x-petit-suisse-0", "Petit-suisse 0%", "🍶", 52, 9, 4, 0.1, "pot", 60, "laitier", ""],
+    ["x-faisselle", "Faisselle", "🍶", 85, 4.5, 3.5, 5.5, "pot", 100, "laitier", ""],
+    ["x-yaourt-nature", "Yaourt nature", "🥛", 55, 4, 5.5, 1.5, "pot", 125, "laitier", "yogourt"],
+    ["x-yaourt-nature-0", "Yaourt nature 0%", "🥛", 42, 4.5, 5.5, 0.1, "pot", 125, "laitier", ""],
+    ["x-yaourt-entier", "Yaourt entier", "🥛", 68, 3.7, 4.8, 3.6, "pot", 125, "laitier", ""],
+    ["x-yaourt-aux-fruits", "Yaourt aux fruits", "🍓", 95, 3.5, 14, 2.5, "pot", 125, "laitier", ""],
+    ["x-yaourt-sucre", "Yaourt sucré", "🥛", 85, 3.7, 13, 1.7, "pot", 125, "laitier", ""],
+    ["x-yaourt-de-brebis", "Yaourt de brebis", "🥛", 95, 5, 4.5, 6, "pot", 125, "laitier", ""],
+    ["x-yaourt-de-chevre", "Yaourt de chèvre", "🥛", 70, 3.8, 4.5, 4, "pot", 125, "laitier", ""],
+    ["x-yaourt-au-soja", "Yaourt au soja", "🥛", 50, 4, 2, 2.3, "pot", 100, "laitier", "végétal"],
+    ["x-yaourt-a-boire", "Yaourt à boire", "🥤", 75, 2.8, 12, 1.5, "bouteille", 180, "laitier", ""],
+    ["x-yaourt-grec-0", "Yaourt grec 0%", "🥛", 57, 10, 4, 0.2, "pot", 150, "laitier", ""],
+    ["x-skyr-vanille", "Skyr vanille", "🥛", 75, 9, 9, 0.2, "pot", 140, "laitier", ""],
+    ["x-kefir-de-lait", "Kéfir de lait", "🥛", 55, 3.4, 4.5, 2.5, "verre", 200, "laitier", ""],
+    ["x-cottage-cheese", "Cottage cheese", "🧀", 95, 12, 3, 4, "portion", 100, "laitier", ""],
+    ["x-mozzarella", "Mozzarella", "🧀", 250, 18, 1.5, 19, "boule", 125, "laitier", ""],
+    ["x-burrata", "Burrata", "🧀", 280, 14, 2, 24, "boule", 125, "laitier", ""],
+    ["x-chevre-frais", "Chèvre frais", "🧀", 210, 12, 2, 17, "portion", 40, "laitier", "fromage"],
+    ["x-buche-de-chevre", "Bûche de chèvre", "🧀", 295, 18, 1.5, 24, "tranche", 25, "laitier", "fromage"],
+    ["x-camembert", "Camembert", "🧀", 280, 20, 0.5, 22, "part", 30, "laitier", "fromage"],
+    ["x-brie", "Brie", "🧀", 330, 19, 0.5, 28, "part", 30, "laitier", "fromage"],
+    ["x-coulommiers", "Coulommiers", "🧀", 290, 19, 0.5, 24, "part", 30, "laitier", "fromage"],
+    ["x-comte", "Comté", "🧀", 415, 27, 0.5, 34, "part", 30, "laitier", "fromage"],
+    ["x-emmental", "Emmental", "🧀", 375, 28, 0.5, 29, "part", 30, "laitier", "fromage gruyère"],
+    ["x-gruyere", "Gruyère", "🧀", 415, 28, 0.5, 33, "part", 30, "laitier", "fromage"],
+    ["x-beaufort", "Beaufort", "🧀", 410, 27, 0.5, 33, "part", 30, "laitier", "fromage"],
+    ["x-cantal", "Cantal", "🧀", 390, 24, 0.5, 32, "part", 30, "laitier", "fromage"],
+    ["x-reblochon", "Reblochon", "🧀", 320, 20, 1, 26, "part", 30, "laitier", "fromage"],
+    ["x-raclette", "Raclette", "🧀", 350, 23, 1, 28, "tranche", 25, "laitier", "fromage"],
+    ["x-morbier", "Morbier", "🧀", 340, 23, 0.5, 28, "part", 30, "laitier", "fromage"],
+    ["x-saint-nectaire", "Saint-Nectaire", "🧀", 335, 22, 0.5, 28, "part", 30, "laitier", "fromage"],
+    ["x-munster", "Munster", "🧀", 330, 20, 0.5, 28, "part", 30, "laitier", "fromage"],
+    ["x-roquefort", "Roquefort", "🧀", 365, 19, 1, 32, "part", 30, "laitier", "fromage bleu"],
+    ["x-bleu-d-auvergne", "Bleu d'Auvergne", "🧀", 350, 20, 1, 30, "part", 30, "laitier", "fromage"],
+    ["x-gorgonzola", "Gorgonzola", "🧀", 330, 19, 1, 28, "part", 30, "laitier", "fromage"],
+    ["x-gouda", "Gouda", "🧀", 355, 24, 1, 29, "tranche", 25, "laitier", "fromage"],
+    ["x-edam", "Édam", "🧀", 330, 25, 1, 25, "tranche", 25, "laitier", "fromage"],
+    ["x-mimolette", "Mimolette", "🧀", 360, 26, 1, 28, "part", 30, "laitier", "fromage"],
+    ["x-ossau-iraty", "Ossau-Iraty", "🧀", 415, 24, 0.5, 35, "part", 30, "laitier", "fromage brebis"],
+    ["x-manchego", "Manchego", "🧀", 410, 25, 0.5, 34, "part", 30, "laitier", "fromage brebis"],
+    ["x-pecorino", "Pecorino", "🧀", 400, 28, 0.5, 32, "copeaux", 15, "laitier", "fromage brebis"],
+    ["x-halloumi", "Halloumi", "🧀", 320, 22, 2, 25, "tranche", 30, "laitier", "fromage"],
+    ["x-babybel", "Babybel", "🧀", 300, 22, 0.5, 23, "pièce", 20, "laitier", "fromage"],
+    ["x-kiri", "Kiri", "🧀", 305, 9, 2.5, 29, "portion", 18, "laitier", "fromage à tartiner"],
+    ["x-vache-qui-rit", "Vache qui rit", "🧀", 230, 10, 6, 18, "portion", 17, "laitier", "fromage fondu"],
+    ["x-boursin", "Boursin", "🧀", 400, 7, 3, 40, "portion", 16, "laitier", "fromage ail et fines herbes"],
+    ["x-fromage-a-tartiner", "Fromage à tartiner", "🧀", 240, 6, 4, 22, "portion", 25, "laitier", "philadelphia saint-môret cream cheese"],
+    ["x-fromage-a-tartiner-allege", "Fromage à tartiner allégé", "🧀", 140, 8, 5, 9.5, "portion", 25, "laitier", "philadelphia light"],
+    ["x-fromage-a-burger", "Fromage à burger", "🧀", 300, 16, 6, 23, "tranche", 20, "laitier", "fondu"],
+    ["x-mascarpone", "Mascarpone", "🧀", 390, 4.5, 4, 40, "portion", 50, "laitier", ""],
+    ["x-creme-fraiche-epaisse", "Crème fraîche épaisse", "🥛", 300, 2.4, 2.8, 31, "c. à soupe", 20, "laitier", "entière"],
+    ["x-creme-liquide-entiere", "Crème liquide entière", "🥛", 290, 2.2, 3, 30, "c. à soupe", 15, "laitier", ""],
+    ["x-creme-4", "Crème 4%", "🥛", 75, 3.5, 6, 4, "c. à soupe", 15, "laitier", "légère"],
+    ["x-creme-de-soja", "Crème de soja", "🥛", 160, 2.5, 2.5, 15.5, "c. à soupe", 15, "laitier", "végétale cuisine"],
+    ["x-chantilly", "Chantilly", "🍦", 300, 2, 12, 27, "portion", 20, "laitier", ""],
+    ["x-beurre-demi-sel", "Beurre demi-sel", "🧈", 735, 0.7, 0.6, 81, "noisette", 10, "matiere-grasse", ""],
+    ["x-beurre-allege", "Beurre allégé", "🧈", 385, 3, 2, 40, "noisette", 10, "matiere-grasse", ""],
+    ["x-margarine", "Margarine", "🧈", 540, 0.2, 0.5, 60, "noisette", 10, "matiere-grasse", ""],
+    ["x-huile-de-colza", "Huile de colza", "🫗", 900, 0, 0, 100, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-huile-de-tournesol", "Huile de tournesol", "🫗", 900, 0, 0, 100, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-huile-de-coco", "Huile de coco", "🥥", 900, 0, 0, 100, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-huile-de-noix", "Huile de noix", "🫗", 900, 0, 0, 100, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-huile-de-lin", "Huile de lin", "🫗", 900, 0, 0, 100, "c. à café", 5, "matiere-grasse", ""],
+    ["x-mayonnaise", "Mayonnaise", "🥣", 710, 1.2, 2, 78, "c. à soupe", 15, "matiere-grasse", ""],
+    ["x-mayonnaise-legere", "Mayonnaise légère", "🥣", 290, 1, 7, 29, "c. à soupe", 15, "matiere-grasse", ""],
+    ["x-vinaigrette", "Vinaigrette", "🥗", 450, 0.7, 4, 48, "c. à soupe", 15, "matiere-grasse", "sauce salade"],
+    ["x-vinaigrette-allegee", "Vinaigrette allégée", "🥗", 180, 0.6, 7, 17, "c. à soupe", 15, "matiere-grasse", "sauce salade"],
+    ["x-guacamole", "Guacamole", "🥑", 160, 1.8, 4, 15, "portion", 50, "matiere-grasse", ""],
+    ["x-tapenade", "Tapenade", "🫒", 300, 1.5, 3, 31, "c. à soupe", 15, "matiere-grasse", "olive"],
+    ["x-tzatziki", "Tzatziki", "🥒", 90, 3.5, 4, 6.5, "portion", 50, "matiere-grasse", ""],
+    ["x-caviar-d-aubergine", "Caviar d'aubergine", "🍆", 140, 1.3, 5, 12.5, "portion", 50, "matiere-grasse", ""],
+    ["x-noisettes", "Noisettes", "🌰", 645, 15, 7, 61, "poignée", 20, "matiere-grasse", ""],
+    ["x-noix-de-cajou", "Noix de cajou", "🌰", 600, 18, 27, 46, "poignée", 20, "matiere-grasse", ""],
+    ["x-noix-de-pecan", "Noix de pécan", "🌰", 710, 9.5, 4.5, 72, "poignée", 20, "matiere-grasse", ""],
+    ["x-noix-du-bresil", "Noix du Brésil", "🌰", 690, 14, 4, 67, "noix", 5, "matiere-grasse", ""],
+    ["x-noix-de-macadamia", "Noix de macadamia", "🌰", 740, 8, 5, 76, "poignée", 20, "matiere-grasse", ""],
+    ["x-pistaches", "Pistaches", "🌰", 595, 21, 17, 47, "poignée", 20, "matiere-grasse", ""],
+    ["x-cacahuetes", "Cacahuètes", "🥜", 610, 26, 13, 49, "poignée", 20, "matiere-grasse", "arachide"],
+    ["x-pignons-de-pin", "Pignons de pin", "🌰", 690, 14, 6, 67, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-melange-de-noix", "Mélange de noix", "🌰", 620, 18, 18, 52, "poignée", 25, "matiere-grasse", "fruits secs mendiant"],
+    ["x-graines-de-tournesol", "Graines de tournesol", "🌻", 600, 21, 12, 51, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-graines-de-courge", "Graines de courge", "🎃", 575, 30, 6, 47, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-graines-de-lin", "Graines de lin", "🌱", 515, 20, 6, 37, "c. à soupe", 10, "matiere-grasse", ""],
+    ["x-puree-de-noisette", "Purée de noisette", "🥜", 670, 14, 9, 62, "c. à soupe", 15, "matiere-grasse", ""],
+    ["x-puree-de-cacahuete", "Purée de cacahuète", "🥜", 610, 26, 12, 50, "c. à soupe", 15, "matiere-grasse", "arachide beurre"],
+    ["x-sucre-blanc", "Sucre blanc", "🍚", 400, 0, 100, 0, "morceau", 5, "sucre", ""],
+    ["x-sucre-roux", "Sucre roux", "🟤", 395, 0, 98, 0, "c. à café", 5, "sucre", "cassonade"],
+    ["x-edulcorant", "Édulcorant", "⚪", 0, 0, 0, 0, "comprimé", 1, "sucre", "stevia aspartame"],
+    ["x-confiture", "Confiture", "🍓", 245, 0.4, 60, 0.1, "c. à café", 10, "sucre", ""],
+    ["x-confiture-allegee", "Confiture allégée", "🍓", 160, 0.5, 38, 0.2, "c. à café", 10, "sucre", ""],
+    ["x-pate-a-tartiner", "Pâte à tartiner", "🍫", 540, 6, 57, 31, "c. à soupe", 15, "sucre", "nutella chocolat noisette"],
+    ["x-chocolat-noir-85", "Chocolat noir 85%", "🍫", 600, 10, 20, 50, "carré", 10, "sucre", ""],
+    ["x-chocolat-au-lait", "Chocolat au lait", "🍫", 545, 7, 57, 31, "carré", 7, "sucre", ""],
+    ["x-chocolat-blanc", "Chocolat blanc", "🍫", 550, 6.5, 58, 32, "carré", 7, "sucre", ""],
+    ["x-chocolat-en-poudre", "Chocolat en poudre", "🍫", 380, 6, 80, 3, "c. à soupe", 10, "sucre", "nesquik poulain"],
+    ["x-barre-chocolatee", "Barre chocolatée", "🍫", 490, 5, 62, 24, "barre", 45, "sucre", "mars snickers twix"],
+    ["x-barre-de-cereales", "Barre de céréales", "🍫", 410, 6, 68, 11, "barre", 25, "sucre", ""],
+    ["x-bonbons", "Bonbons", "🍬", 340, 4, 79, 0.2, "bonbon", 5, "sucre", ""],
+    ["x-petit-beurre", "Petit-beurre", "🍪", 440, 8, 74, 12, "biscuit", 8, "sucre", ""],
+    ["x-biscuit-au-chocolat", "Biscuit au chocolat", "🍪", 490, 6.5, 65, 22, "biscuit", 13, "sucre", ""],
+    ["x-cookie", "Cookie", "🍪", 490, 5.5, 61, 24, "cookie", 25, "sucre", ""],
+    ["x-sable", "Sablé", "🍪", 500, 6, 64, 24, "biscuit", 12, "sucre", ""],
+    ["x-speculoos", "Spéculoos", "🍪", 480, 5, 73, 19, "biscuit", 8, "sucre", ""],
+    ["x-biscuit-fourre-chocolat", "Biscuit fourré chocolat", "🍪", 480, 6, 68, 20, "biscuit", 22, "sucre", "prince bn"],
+    ["x-madeleine", "Madeleine", "🧁", 450, 6, 53, 24, "madeleine", 25, "sucre", ""],
+    ["x-quatre-quarts", "Quatre-quarts", "🍰", 430, 6, 50, 23, "tranche", 40, "sucre", ""],
+    ["x-cake-aux-fruits", "Cake aux fruits", "🍰", 365, 5, 56, 13, "tranche", 50, "sucre", ""],
+    ["x-pain-d-epices", "Pain d'épices", "🍞", 325, 4, 74, 2, "tranche", 25, "sucre", ""],
+    ["x-muffin-au-chocolat", "Muffin au chocolat", "🧁", 410, 6, 50, 21, "muffin", 80, "sucre", ""],
+    ["x-brownie", "Brownie", "🍫", 440, 5.5, 50, 24, "part", 50, "sucre", ""],
+    ["x-fondant-au-chocolat", "Fondant au chocolat", "🍫", 420, 6.5, 42, 25, "part", 80, "sucre", "moelleux gâteau"],
+    ["x-gateau-au-yaourt", "Gâteau au yaourt", "🍰", 350, 6, 48, 15, "part", 80, "sucre", ""],
+    ["x-cheesecake", "Cheesecake", "🍰", 320, 6, 30, 20, "part", 100, "sucre", ""],
+    ["x-tarte-aux-pommes", "Tarte aux pommes", "🥧", 240, 2.5, 36, 9.5, "part", 120, "sucre", ""],
+    ["x-tarte-au-citron", "Tarte au citron", "🥧", 330, 4.5, 43, 16, "part", 110, "sucre", ""],
+    ["x-tarte-aux-fraises", "Tarte aux fraises", "🥧", 220, 3, 31, 9.5, "part", 120, "sucre", ""],
+    ["x-crumble-aux-pommes", "Crumble aux pommes", "🥧", 230, 2.5, 34, 9, "part", 150, "sucre", ""],
+    ["x-eclair-au-chocolat", "Éclair au chocolat", "🍫", 260, 5.5, 34, 11, "éclair", 90, "sucre", ""],
+    ["x-mille-feuille", "Mille-feuille", "🍰", 300, 4, 38, 15, "pièce", 100, "sucre", ""],
+    ["x-macaron", "Macaron", "🧁", 430, 8, 55, 19, "macaron", 15, "sucre", ""],
+    ["x-galette-des-rois", "Galette des rois", "👑", 430, 7.5, 40, 26, "part", 100, "sucre", "frangipane"],
+    ["x-buche-de-noel", "Bûche de Noël", "🍰", 340, 4.5, 40, 18, "tranche", 80, "sucre", ""],
+    ["x-panettone", "Panettone", "🍞", 360, 7, 52, 14, "part", 80, "sucre", ""],
+    ["x-crepe-nature", "Crêpe nature", "🥞", 190, 6, 28, 6, "crêpe", 50, "sucre", ""],
+    ["x-crepe-au-sucre", "Crêpe au sucre", "🥞", 230, 5.5, 38, 6, "crêpe", 60, "sucre", ""],
+    ["x-gaufre", "Gaufre", "🧇", 330, 7, 42, 15, "gaufre", 80, "sucre", ""],
+    ["x-pancake", "Pancake", "🥞", 230, 6.5, 36, 6.5, "pancake", 40, "sucre", ""],
+    ["x-donut", "Donut", "🍩", 410, 5.5, 47, 22, "donut", 55, "sucre", "beignet"],
+    ["x-churros", "Churros", "🥖", 390, 5, 45, 21, "churro", 25, "sucre", ""],
+    ["x-creme-dessert-chocolat", "Crème dessert chocolat", "🍮", 135, 3.5, 21, 4, "pot", 125, "sucre", "danette"],
+    ["x-creme-dessert-vanille", "Crème dessert vanille", "🍮", 125, 3, 20, 3.5, "pot", 125, "sucre", "danette"],
+    ["x-mousse-au-chocolat", "Mousse au chocolat", "🍮", 230, 5, 25, 12, "pot", 60, "sucre", ""],
+    ["x-creme-brulee", "Crème brûlée", "🍮", 300, 4, 22, 22, "pot", 100, "sucre", ""],
+    ["x-flan-aux-oeufs", "Flan aux œufs", "🍮", 125, 5, 18, 3.5, "pot", 100, "sucre", "crème caramel"],
+    ["x-flan-patissier", "Flan pâtissier", "🍮", 210, 5, 30, 8, "part", 130, "sucre", ""],
+    ["x-riz-au-lait", "Riz au lait", "🍚", 125, 3.5, 21, 3, "pot", 115, "sucre", ""],
+    ["x-ile-flottante", "Île flottante", "🍮", 130, 4.5, 20, 3.5, "portion", 120, "sucre", ""],
+    ["x-tiramisu", "Tiramisu", "🍰", 290, 5, 30, 16, "part", 100, "sucre", ""],
+    ["x-panna-cotta", "Panna cotta", "🍮", 220, 2.5, 18, 15, "pot", 100, "sucre", ""],
+    ["x-sorbet", "Sorbet", "🍧", 120, 0.4, 29, 0.2, "boule", 60, "sucre", ""],
+    ["x-glace-chocolat", "Glace chocolat", "🍨", 220, 4, 25, 11.5, "boule", 60, "sucre", ""],
+    ["x-batonnet-glace-chocolat", "Bâtonnet glacé chocolat", "🍦", 320, 4, 31, 20, "bâtonnet", 80, "sucre", "magnum esquimau"],
+    ["x-cone-glace", "Cône glacé", "🍦", 290, 4, 36, 14, "cône", 75, "sucre", "cornet"],
+    ["x-chips", "Chips", "🥔", 540, 6, 51, 34, "portion", 30, "sucre", ""],
+    ["x-tortilla-chips", "Tortilla chips", "🌽", 490, 6.5, 61, 23, "portion", 30, "sucre", ""],
+    ["x-biscuits-aperitif", "Biscuits apéritif", "🥨", 500, 8.5, 62, 23, "portion", 30, "sucre", "crackers"],
+    ["x-bretzels", "Bretzels", "🥨", 385, 10, 78, 3, "portion", 30, "sucre", ""],
+    ["x-pop-corn-nature", "Pop-corn nature", "🍿", 385, 12, 65, 4.5, "portion", 25, "sucre", ""],
+    ["x-pop-corn-sucre", "Pop-corn sucré", "🍿", 430, 5, 75, 12, "portion", 30, "sucre", ""],
+    ["x-ketchup", "Ketchup", "🍅", 105, 1.2, 24, 0.2, "c. à soupe", 17, "sucre", ""],
+    ["x-moutarde", "Moutarde", "🟡", 150, 7, 5, 11, "c. à café", 5, "sucre", ""],
+    ["x-sauce-barbecue", "Sauce barbecue", "🥫", 140, 0.9, 32, 0.4, "c. à soupe", 17, "sucre", ""],
+    ["x-sauce-tomate-cuisinee", "Sauce tomate cuisinée", "🥫", 55, 1.5, 7, 2.2, "portion", 100, "sucre", ""],
+    ["x-sauce-bolognaise", "Sauce bolognaise", "🥫", 90, 5, 6, 5, "portion", 120, "sucre", ""],
+    ["x-sauce-bechamel", "Sauce béchamel", "🥣", 115, 3.5, 9, 7, "portion", 80, "sucre", ""],
+    ["x-sauce-carbonara", "Sauce carbonara", "🥣", 180, 5, 4, 16, "portion", 100, "sucre", ""],
+    ["x-sauce-burger", "Sauce burger", "🍔", 400, 1, 12, 38, "c. à soupe", 15, "sucre", ""],
+    ["x-sauce-au-yaourt", "Sauce au yaourt", "🥣", 80, 3.5, 5, 5, "c. à soupe", 20, "sucre", ""],
+    ["x-sauce-sucree-salee", "Sauce sucrée salée", "🥢", 220, 0.5, 53, 0.3, "c. à soupe", 18, "sucre", "teriyaki nem aigre-douce"],
+    ["x-vinaigre-balsamique", "Vinaigre balsamique", "🫗", 95, 0.5, 20, 0, "c. à soupe", 15, "sucre", ""],
+    ["x-levure-maltee", "Levure maltée", "🟡", 350, 45, 25, 5, "c. à soupe", 5, "sucre", "flocons nutritionnelle"],
+    ["x-miso", "Miso", "🥣", 200, 12, 24, 6, "c. à soupe", 17, "sucre", ""],
+    ["x-eau", "Eau", "💧", 0, 0, 0, 0, "verre", 200, "boisson", ""],
+    ["x-eau-gazeuse", "Eau gazeuse", "💧", 0, 0, 0, 0, "verre", 200, "boisson", "pétillante"],
+    ["x-tisane", "Tisane", "🍵", 1, 0, 0.2, 0, "tasse", 200, "boisson", "infusion"],
+    ["x-cafe-au-lait", "Café au lait", "☕", 25, 1.7, 2.5, 0.8, "tasse", 200, "boisson", ""],
+    ["x-cappuccino", "Cappuccino", "☕", 40, 2.2, 4, 1.7, "tasse", 180, "boisson", ""],
+    ["x-latte", "Latte", "☕", 45, 2.8, 4, 1.9, "tasse", 250, "boisson", "macchiato"],
+    ["x-chocolat-chaud", "Chocolat chaud", "🍫", 80, 3.2, 11, 2.4, "tasse", 200, "boisson", ""],
+    ["x-jus-de-pomme", "Jus de pomme", "🧃", 46, 0.1, 11, 0.1, "verre", 200, "boisson", ""],
+    ["x-jus-de-raisin", "Jus de raisin", "🧃", 66, 0.3, 16, 0.1, "verre", 200, "boisson", ""],
+    ["x-jus-multifruits", "Jus multifruits", "🧃", 50, 0.4, 12, 0.1, "verre", 200, "boisson", ""],
+    ["x-jus-de-tomate", "Jus de tomate", "🍅", 18, 0.8, 3, 0.1, "verre", 200, "boisson", ""],
+    ["x-jus-de-carotte", "Jus de carotte", "🥕", 35, 0.7, 7.5, 0.1, "verre", 200, "boisson", ""],
+    ["x-smoothie-aux-fruits", "Smoothie aux fruits", "🥤", 55, 0.6, 12, 0.2, "verre", 250, "boisson", ""],
+    ["x-limonade", "Limonade", "🥤", 38, 0, 9.5, 0, "verre", 200, "boisson", ""],
+    ["x-cola", "Cola", "🥤", 42, 0, 10.6, 0, "verre", 250, "boisson", "coca soda"],
+    ["x-cola-zero", "Cola zéro", "🥤", 0.5, 0, 0, 0, "verre", 250, "boisson", "coca light soda"],
+    ["x-soda-a-l-orange", "Soda à l'orange", "🥤", 40, 0.1, 9.5, 0, "verre", 250, "boisson", "fanta orangina"],
+    ["x-the-glace", "Thé glacé", "🧋", 28, 0, 6.8, 0, "verre", 250, "boisson", "ice tea"],
+    ["x-boisson-energisante", "Boisson énergisante", "🥤", 45, 0, 11, 0, "canette", 250, "boisson", "red bull monster"],
+    ["x-sirop-dilue", "Sirop dilué", "🥤", 35, 0, 8.5, 0, "verre", 200, "boisson", "grenadine menthe"],
+    ["x-eau-de-coco", "Eau de coco", "🥥", 20, 0.4, 4.5, 0.1, "verre", 200, "boisson", ""],
+    ["x-kombucha", "Kombucha", "🍵", 20, 0, 4.5, 0, "verre", 200, "boisson", ""],
+    ["x-vin-rouge", "Vin rouge", "🍷", 83, 0.1, 0.5, 0, "verre", 125, "boisson", "alcool"],
+    ["x-vin-blanc", "Vin blanc", "🥂", 82, 0.1, 1.5, 0, "verre", 125, "boisson", "alcool"],
+    ["x-vin-rose", "Vin rosé", "🍷", 75, 0.1, 1, 0, "verre", 125, "boisson", "alcool"],
+    ["x-champagne", "Champagne", "🥂", 80, 0.2, 1.5, 0, "coupe", 125, "boisson", "alcool"],
+    ["x-biere-blonde", "Bière blonde", "🍺", 42, 0.4, 3, 0, "verre", 250, "boisson", "alcool"],
+    ["x-biere-sans-alcool", "Bière sans alcool", "🍺", 22, 0.4, 5, 0, "verre", 250, "boisson", ""],
+    ["x-cidre", "Cidre", "🍎", 42, 0, 4, 0, "verre", 200, "boisson", "alcool"],
+    ["x-spritz", "Spritz", "🍹", 100, 0, 10, 0, "verre", 200, "boisson", "cocktail alcool"],
+    ["x-mojito", "Mojito", "🍹", 90, 0, 9, 0, "verre", 200, "boisson", "cocktail alcool"],
+    ["x-alcool-fort", "Alcool fort", "🥃", 235, 0, 0, 0, "dose", 40, "boisson", "whisky vodka rhum gin"],
+    ["x-pizza-margherita", "Pizza margherita", "🍕", 235, 10, 30, 8, "part", 120, "plat", ""],
+    ["x-pizza-4-fromages", "Pizza 4 fromages", "🍕", 270, 12, 28, 12, "part", 120, "plat", ""],
+    ["x-pizza-jambon-fromage", "Pizza jambon fromage", "🍕", 240, 11, 29, 9, "part", 120, "plat", "reine regina"],
+    ["x-lasagnes-bolognaise", "Lasagnes bolognaise", "🍝", 145, 8, 12, 7, "portion", 300, "plat", ""],
+    ["x-spaghetti-bolognaise", "Spaghetti bolognaise", "🍝", 125, 6.5, 16, 3.8, "portion", 350, "plat", "pâtes"],
+    ["x-pates-carbonara", "Pâtes carbonara", "🍝", 200, 8, 22, 8.5, "portion", 300, "plat", ""],
+    ["x-mac-and-cheese", "Mac and cheese", "🧀", 180, 7.5, 20, 7.5, "portion", 250, "plat", "pâtes fromage"],
+    ["x-hachis-parmentier", "Hachis parmentier", "🥘", 125, 7, 10, 6, "portion", 300, "plat", ""],
+    ["x-gratin-dauphinois", "Gratin dauphinois", "🥔", 135, 3.5, 13, 7.5, "portion", 200, "plat", ""],
+    ["x-gratin-de-legumes", "Gratin de légumes", "🥘", 90, 4, 6, 5.5, "portion", 250, "plat", "chou-fleur courgette"],
+    ["x-tartiflette", "Tartiflette", "🧀", 175, 7, 12, 11, "portion", 300, "plat", ""],
+    ["x-raclette-complete", "Raclette complète", "🧀", 200, 10, 11, 13, "portion", 400, "plat", "pommes de terre charcuterie"],
+    ["x-fondue-savoyarde", "Fondue savoyarde", "🧀", 270, 15, 14, 15, "portion", 250, "plat", ""],
+    ["x-quiche-lorraine", "Quiche lorraine", "🥧", 290, 10, 19, 19, "part", 130, "plat", ""],
+    ["x-quiche-aux-legumes", "Quiche aux légumes", "🥧", 230, 7, 19, 14, "part", 130, "plat", "poireaux"],
+    ["x-croque-monsieur", "Croque-monsieur", "🥪", 260, 14, 22, 13, "pièce", 130, "plat", ""],
+    ["x-sandwich-jambon-beurre", "Sandwich jambon beurre", "🥖", 270, 11, 34, 10, "sandwich", 200, "plat", "parisien"],
+    ["x-sandwich-poulet-crudites", "Sandwich poulet crudités", "🥖", 215, 11, 26, 7, "sandwich", 230, "plat", ""],
+    ["x-sandwich-thon-crudites", "Sandwich thon crudités", "🥖", 225, 11, 25, 8.5, "sandwich", 230, "plat", ""],
+    ["x-wrap-au-poulet", "Wrap au poulet", "🌯", 205, 11, 21, 8, "wrap", 200, "plat", ""],
+    ["x-burger-au-boeuf", "Burger au bœuf", "🍔", 250, 13, 21, 12.5, "burger", 220, "plat", "hamburger"],
+    ["x-cheeseburger", "Cheeseburger", "🍔", 260, 13, 25, 12, "burger", 120, "plat", "hamburger"],
+    ["x-hot-dog", "Hot-dog", "🌭", 270, 10, 23, 15, "hot-dog", 130, "plat", ""],
+    ["x-kebab", "Kebab", "🥙", 215, 12, 19, 10, "sandwich", 350, "plat", ""],
+    ["x-tacos-francais", "Tacos français", "🌯", 230, 11, 22, 11, "tacos", 350, "plat", ""],
+    ["x-taco-mexicain", "Taco mexicain", "🌮", 200, 10, 18, 10, "taco", 90, "plat", ""],
+    ["x-burrito", "Burrito", "🌯", 180, 9, 22, 6.5, "burrito", 300, "plat", ""],
+    ["x-couscous-poulet-legumes", "Couscous poulet légumes", "🍲", 125, 8, 15, 3.5, "portion", 400, "plat", ""],
+    ["x-couscous-royal", "Couscous royal", "🍲", 155, 9.5, 14, 6.5, "portion", 450, "plat", ""],
+    ["x-tajine-de-poulet", "Tajine de poulet", "🍲", 110, 9, 8, 4.5, "portion", 350, "plat", ""],
+    ["x-paella", "Paella", "🥘", 145, 8, 17, 5, "portion", 350, "plat", ""],
+    ["x-blanquette-de-veau", "Blanquette de veau", "🍲", 125, 11, 5, 7, "portion", 300, "plat", ""],
+    ["x-boeuf-bourguignon", "Bœuf bourguignon", "🍲", 125, 13, 4, 6, "portion", 300, "plat", ""],
+    ["x-pot-au-feu", "Pot-au-feu", "🍲", 90, 9, 5, 3.5, "portion", 400, "plat", ""],
+    ["x-coq-au-vin", "Coq au vin", "🍲", 125, 14, 3, 6, "portion", 300, "plat", ""],
+    ["x-choucroute-garnie", "Choucroute garnie", "🌭", 130, 7, 6, 8.5, "portion", 400, "plat", ""],
+    ["x-cassoulet", "Cassoulet", "🫘", 155, 9, 13, 7, "portion", 350, "plat", ""],
+    ["x-petit-sale-aux-lentilles", "Petit salé aux lentilles", "🫘", 130, 10, 11, 5, "portion", 350, "plat", "saucisse"],
+    ["x-chili-con-carne", "Chili con carne", "🌶️", 115, 8, 10, 4.5, "portion", 350, "plat", ""],
+    ["x-poulet-basquaise", "Poulet basquaise", "🍗", 100, 11, 4, 4.5, "portion", 300, "plat", ""],
+    ["x-poulet-au-curry", "Poulet au curry", "🍛", 130, 11, 5, 7, "portion", 300, "plat", ""],
+    ["x-poulet-tikka-masala", "Poulet tikka masala", "🍛", 135, 10, 6, 8, "portion", 300, "plat", "indien"],
+    ["x-brandade-de-morue", "Brandade de morue", "🐟", 150, 8, 10, 8.5, "portion", 250, "plat", ""],
+    ["x-ratatouille", "Ratatouille", "🍆", 55, 1.2, 5, 3, "portion", 200, "plat", ""],
+    ["x-tomates-farcies", "Tomates farcies", "🍅", 115, 7, 6, 7, "pièce", 180, "plat", ""],
+    ["x-riz-cantonais", "Riz cantonais", "🍚", 155, 5, 22, 5, "portion", 250, "plat", ""],
+    ["x-nem", "Nem", "🥢", 230, 9, 22, 11.5, "nem", 40, "plat", ""],
+    ["x-rouleau-de-printemps", "Rouleau de printemps", "🥬", 115, 6, 18, 2, "rouleau", 90, "plat", ""],
+    ["x-samoussa", "Samoussa", "🥟", 270, 8, 28, 14, "samoussa", 40, "plat", ""],
+    ["x-gyoza", "Gyoza", "🥟", 200, 7, 25, 8, "gyoza", 20, "plat", "raviolis dim sum"],
+    ["x-ramen", "Ramen", "🍜", 85, 5, 10, 2.8, "bol", 500, "plat", ""],
+    ["x-pad-thai", "Pad thaï", "🍜", 165, 8, 22, 5, "portion", 300, "plat", ""],
+    ["x-bo-bun", "Bo bun", "🍜", 125, 7, 15, 4, "bol", 450, "plat", ""],
+    ["x-maki", "Maki", "🍣", 150, 5, 27, 2.2, "maki", 20, "plat", "sushi"],
+    ["x-sushi-saumon", "Sushi saumon", "🍣", 160, 7.5, 24, 3.5, "sushi", 30, "plat", "nigiri"],
+    ["x-california-roll", "California roll", "🍣", 170, 5, 25, 5.5, "pièce", 25, "plat", "sushi"],
+    ["x-sashimi-saumon", "Sashimi saumon", "🍣", 190, 20, 0, 12, "tranche", 15, "plat", "sushi"],
+    ["x-poke-bowl", "Poke bowl", "🥗", 140, 7, 17, 5, "bol", 450, "plat", ""],
+    ["x-salade-composee", "Salade composée", "🥗", 110, 5, 6, 7.5, "assiette", 300, "plat", ""],
+    ["x-salade-nicoise", "Salade niçoise", "🥗", 105, 7, 5, 6.5, "assiette", 300, "plat", ""],
+    ["x-salade-cesar", "Salade César", "🥗", 155, 10, 7, 9.5, "assiette", 300, "plat", "poulet"],
+    ["x-salade-grecque", "Salade grecque", "🥗", 105, 3.5, 4, 8.5, "assiette", 250, "plat", "feta"],
+    ["x-salade-de-pates", "Salade de pâtes", "🥗", 165, 5, 20, 7, "portion", 250, "plat", ""],
+    ["x-salade-de-riz", "Salade de riz", "🥗", 145, 4, 20, 5.5, "portion", 250, "plat", ""],
+    ["x-taboule", "Taboulé", "🌿", 165, 4, 24, 5.5, "portion", 200, "plat", ""],
+    ["x-carottes-rapees", "Carottes râpées", "🥕", 90, 0.8, 6, 6.5, "portion", 120, "plat", "vinaigrette"],
+    ["x-celeri-remoulade", "Céleri rémoulade", "🥬", 155, 1.2, 4, 14.5, "portion", 120, "plat", ""],
+    ["x-coleslaw", "Coleslaw", "🥬", 150, 1, 8, 12, "portion", 120, "plat", "chou"],
+    ["x-piemontaise", "Piémontaise", "🥔", 180, 4, 11, 13, "portion", 200, "plat", "salade pommes de terre"],
+    ["x-avocat-crevettes", "Avocat crevettes", "🥑", 165, 6, 3, 14, "portion", 180, "plat", ""],
+    ["x-soupe-a-l-oignon", "Soupe à l'oignon", "🧅", 55, 2, 6, 2.5, "bol", 300, "plat", ""],
+    ["x-gaspacho", "Gaspacho", "🍅", 45, 0.9, 4, 2.7, "bol", 250, "plat", ""],
+    ["x-soupe-miso", "Soupe miso", "🥣", 25, 2, 2.5, 0.8, "bol", 250, "plat", ""],
+    ["x-soupe-de-poisson", "Soupe de poisson", "🐟", 50, 4, 3, 2.4, "bol", 250, "plat", ""],
+    ["x-veloute-de-legumes", "Velouté de légumes", "🥣", 45, 1.1, 6, 1.8, "bol", 250, "plat", "soupe"],
+    ["x-omelette-nature", "Omelette nature", "🍳", 165, 11.5, 0.7, 13, "portion", 120, "plat", ""],
+    ["x-tortilla-espagnole", "Tortilla espagnole", "🍳", 155, 6, 11, 10, "part", 130, "plat", "omelette pommes de terre"],
+    ["x-feuillete-au-fromage", "Feuilleté au fromage", "🥐", 350, 9, 26, 23, "pièce", 100, "plat", "friand"],
+    ["x-pain-perdu", "Pain perdu", "🍞", 215, 7, 28, 8, "tranche", 70, "plat", ""]
+  ];
+  PLUS.forEach(([id, name, emoji, kcal, protein, carbs, fat, unitLabel, unitGrams, category, mots]) => FOODS.push({ id, name, emoji, kcal, protein, carbs, fat, unitLabel, unitGrams, category, mots, allergens: [], diet: "omnivore" }));
+  FOODS.sort((a, b) => a.name.localeCompare(b.name, "fr"));
   var FOOD_BY_ID = Object.fromEntries(FOODS.map((f) => [f.id, f]));
+  function enregistrerPerso(f) {
+    FOOD_BY_ID[f.id] = { emoji: "🍽️", unitLabel: "portion", unitGrams: 100, category: "perso", allergens: [], diet: "omnivore", ...f };
+  }
+  Object.values(state.mesAliments || {}).forEach(enregistrerPerso);
+  function tousLesAliments() {
+    return Object.keys(state.mesAliments || {}).map((id) => FOOD_BY_ID[id]).concat(FOODS);
+  }
+  var simplifier = (t) => t.toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9%]+/g, " ").trim();
+  // Sans accents, mots dans n'importe quel ordre, singulier ou pluriel ; les noms qui commencent pareil d'abord.
+  function chercherAliments(texte) {
+    const mots = simplifier(texte).split(" ").filter((m) => m && !["de", "du", "des", "d", "l", "la", "le", "les", "au", "aux", "a", "et"].includes(m)).map((m) => m.length > 3 ? m.replace(/[sx]$/, "") : m);
+    if (!mots.length) return [];
+    const note = (f) => {
+      const nom = simplifier(f.name), tout = (nom + " " + simplifier(f.mots || "")).split(" ");
+      if (!mots.every((m) => tout.some((t) => t.startsWith(m)))) return -1;
+      const noms = nom.split(" ");
+      return (noms[0].startsWith(mots[0]) ? 0 : mots.every((m) => noms.some((t) => t.startsWith(m))) ? 10 : 20) + (f.category === "plat" ? 15 : 0) + noms.length;
+    };
+    return tousLesAliments().map((f) => [note(f), f]).filter((x) => x[0] >= 0).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  }
   function nutriFor(foodId, grams) {
     const f = FOOD_BY_ID[foodId];
     if (!f) return { kcal: 0, protein: 0, carbs: 0, fat: 0 };
@@ -1303,7 +1898,8 @@ main {
     "matiere-grasse": "Matières grasses & oléagineux",
     sucre: "Épicerie & sucré",
     boisson: "Boissons",
-    plat: "Plats préparés"
+    plat: "Plats préparés",
+    perso: "Mes aliments"
   };
   var DECONSEILLES_GROSSESSE = {
     "saumon-cru": "Poisson cru — listériose et parasites",
@@ -2514,7 +3110,7 @@ main {
   // app/js/ui/meal.js
   function pluriel(label) {
     if (label.includes(" à ")) return label;
-    return label.split(" ").map((mot) => mot + "s").join(" ");
+    return label.split(" ").map((mot) => /[sxz]$/.test(mot) ? mot : /eau$/.test(mot) ? mot + "x" : mot + "s").join(" ");
   }
   function unitsLabel(food, grams) {
     const n = grams / food.unitGrams;
@@ -2522,25 +3118,27 @@ main {
     const unite = affiche >= 2 ? pluriel(food.unitLabel) : food.unitLabel;
     return `${affiche.toLocaleString("fr-FR")} ${unite}`;
   }
+  // Les flèches avancent par petits pas ; toucher les grammes ouvre la saisie exacte.
+  var pas = (food) => food.unitGrams <= 20 ? 5 : 10;
   function foodRow(item, index) {
     const food = FOOD_BY_ID[item.foodId];
     if (!food) return "";
     const n = nutriFor(item.foodId, item.grams);
     return `<div class="food-row">
   <button class="step" data-act="minus" data-i="${index}" aria-label="Diminuer"
-    ${item.grams <= food.unitGrams ? "disabled" : ""}>‹</button>
-  <span class="qty">
+    ${item.grams <= pas(food) ? "disabled" : ""}>−</button>
+  <button class="qty" data-act="edit" data-i="${index}" aria-label="Régler les grammes de ${esc(food.name)}">
     <b>${Math.round(item.grams)} g</b>
     <span class="rule"></span>
     <small>${esc(unitsLabel(food, item.grams))}</small>
-  </span>
+  </button>
   <button class="fname" data-act="edit" data-i="${index}" style="text-align:left">
     <b><span class="emo">${food.emoji}</span>${esc(food.name)}</b>
     <small>${Math.round(n.kcal)} kcal</small>
   </button>
   <button class="check ${item.checked ? "on" : ""}" data-act="toggle" data-i="${index}"
     aria-label="${item.checked ? "Décocher" : "Cocher"} ${esc(food.name)}">✓</button>
-  <button class="step" data-act="plus" data-i="${index}" aria-label="Augmenter">›</button>
+  <button class="step" data-act="plus" data-i="${index}" aria-label="Augmenter">+</button>
 </div>`;
   }
   function mealView(ctx) {
@@ -2560,12 +3158,14 @@ main {
         <span class="emo">🍽️</span>
         Aucun repas prévu pour ce créneau.
       </div>
-      <button class="btn" data-act="choose">Choisir une recette</button>`,
+      <button class="btn" data-act="compose">Composer avec mes aliments</button>
+      <button class="btn ghost" data-act="choose" style="margin-top:10px">Choisir une recette</button>`,
         bottom: `<button data-act="back"><span class="glyph">‹</span>Retour</button>
       <button data-act="choose"><span class="glyph">🍽️</span>Choisir</button>
       <button data-act="recipes"><span class="glyph">📖</span>Recettes</button>`,
         bind: () => ({
           back: () => ctx.go("home"),
+          compose: () => openFoodPicker(ctx, date, slotId),
           choose: () => openRecipePicker(ctx, slotId),
           recipes: () => ctx.go("recipes")
         })
@@ -2592,6 +3192,7 @@ main {
 
   <div class="note">
     Coche ce que tu as vraiment mangé — ou la pastille du haut pour tout valider.
+    Touche les grammes pour entrer le poids exact.
   </div>
 
   <div class="actions-grid">
@@ -2638,11 +3239,11 @@ main {
         }),
         plus: ({ i }) => withMeal((m) => {
           const f = FOOD_BY_ID[m.items[i].foodId];
-          m.items[i].grams = Math.round(m.items[i].grams + f.unitGrams);
+          m.items[i].grams = Math.round(m.items[i].grams + pas(f));
         }),
         minus: ({ i }) => withMeal((m) => {
           const f = FOOD_BY_ID[m.items[i].foodId];
-          m.items[i].grams = Math.max(f.unitGrams, Math.round(m.items[i].grams - f.unitGrams));
+          m.items[i].grams = Math.max(1, Math.round(m.items[i].grams - pas(f)));
         }),
         edit: ({ i }) => openQuantitySheet(ctx, date, slotId, Number(i)),
         "add-food": () => openFoodPicker(ctx, date, slotId),
@@ -2668,90 +3269,148 @@ main {
     return { title: "Détail du repas", subbar, subbarClass: "with-back", main, bottom, bind };
   }
   function openQuantitySheet(ctx, date, slotId, index) {
-    const meal = ctx.state.days[date].menu[slotId];
-    const item = meal.items[index];
-    const food = FOOD_BY_ID[item.foodId];
+    const item = ctx.state.days[date].menu[slotId].items[index];
+    quantite(FOOD_BY_ID[item.foodId], item.grams, "Enregistrer", (g) => {
+      ctx.update((s) => {
+        s.days[date].menu[slotId].items[index].grams = g;
+      });
+      closeSheet();
+    }, () => {
+      ctx.update((s) => {
+        s.days[date].menu[slotId].items.splice(index, 1);
+      });
+      closeSheet();
+      toast("Aliment retiré");
+    });
+  }
+  function quantite(food, depart, bouton, valider, retirer) {
     openSheet({
       title: food.name,
       body: `
     <div style="text-align:center;font-size:46px;margin-bottom:8px">${food.emoji}</div>
     <div class="field">
       <label for="q">Quantité en grammes</label>
-      <input class="input" id="q" type="number" inputmode="numeric" min="1" step="1" value="${Math.round(item.grams)}">
+      <div class="gram">
+        ${[-10, -1].map((d) => `<button class="chip" data-d="${d}" aria-label="${-d} g de moins">−${-d}</button>`).join("")}
+        <input class="input" id="q" type="number" inputmode="numeric" min="1" max="5000" step="1" value="${Math.round(depart)}">
+        ${[1, 10].map((d) => `<button class="chip" data-d="${d}" aria-label="${d} g de plus">+${d}</button>`).join("")}
+      </div>
       <div class="hint" id="apercu"></div>
     </div>
     <div class="chips" style="margin-bottom:16px">
-      ${[0.5, 1, 1.5, 2, 3].map((m) => `<button class="chip" data-mult="${m}">${m} ${esc(food.unitLabel)}${m > 1 ? "s" : ""}</button>`).join("")}
+      ${[0.5, 1, 1.5, 2, 3].map((m) => `<button class="chip" data-mult="${m}">${esc(unitsLabel(food, m * food.unitGrams))}</button>`).join("")}
     </div>
-    <button class="btn" id="save">Enregistrer</button>
-    <button class="btn ghost" id="del" style="margin-top:10px;color:#C4553C;border-color:#EFC7BB">
+    <button class="btn" id="save">${esc(bouton)}</button>
+    ${retirer ? `<button class="btn ghost" id="del" style="margin-top:10px;color:#C4553C;border-color:#EFC7BB">
       Retirer cet aliment
-    </button>`,
+    </button>` : ""}`,
       onMount(body) {
         const input = body.querySelector("#q");
         const apercu = body.querySelector("#apercu");
+        const lire = () => Math.min(5000, Math.max(1, Math.round(Number(input.value)) || 1));
         const refresh = () => {
-          const g = Math.max(1, Number(input.value) || 1);
+          const g = lire();
           const n = nutriFor(food.id, g);
           apercu.textContent = `${unitsLabel(food, g)} — ${Math.round(n.kcal)} kcal, P ${Math.round(n.protein)} g · G ${Math.round(n.carbs)} g · L ${Math.round(n.fat)} g`;
         };
         input.addEventListener("input", refresh);
+        input.addEventListener("focus", () => input.select());
         refresh();
-        qsa("[data-mult]", body).forEach(
+        qsa("[data-mult],[data-d]", body).forEach(
           (b) => b.addEventListener("click", () => {
-            input.value = Math.round(Number(b.dataset.mult) * food.unitGrams);
+            input.value = b.dataset.d ? Math.max(1, lire() + Number(b.dataset.d)) : Math.round(Number(b.dataset.mult) * food.unitGrams);
             refresh();
           })
         );
-        body.querySelector("#save").addEventListener("click", () => {
-          const g = Math.max(1, Number(input.value) || 1);
-          ctx.update((s) => {
-            s.days[date].menu[slotId].items[index].grams = g;
-          });
-          closeSheet();
-        });
-        body.querySelector("#del").addEventListener("click", () => {
-          ctx.update((s) => {
-            s.days[date].menu[slotId].items.splice(index, 1);
-          });
-          closeSheet();
-          toast("Aliment retiré");
-        });
+        body.querySelector("#save").addEventListener("click", () => valider(lire()));
+        if (retirer) body.querySelector("#del").addEventListener("click", retirer);
       }
     });
   }
+  function ajouterAliment(ctx, date, slotId, id) {
+    const f = FOOD_BY_ID[id];
+    quantite(f, f.unitGrams, "Ajouter au repas", (g) => {
+      ctx.update((s) => {
+        const d = s.days[date] || (s.days[date] = { menu: {}, water: 0, exercices: [], poids: null });
+        const meal = d.menu[slotId] || (d.menu[slotId] = { recipeId: null, name: "Mon repas", emojis: ["🍽️"], items: [] });
+        const deja = meal.items.find((it) => it.foodId === id);
+        if (deja) deja.grams += g;
+        else meal.items.push({ foodId: id, grams: g, checked: false });
+      });
+      closeSheet();
+      toast(`${f.name} : ${g} g ajoutés`);
+    });
+  }
+  function alimentsRecents(days) {
+    const vus = /* @__PURE__ */ new Set();
+    Object.keys(days).sort().reverse().slice(0, 21).forEach((k) => Object.values(days[k].menu || {}).forEach((m) => m.items.forEach((it) => (it.checked || !m.recipeId) && FOOD_BY_ID[it.foodId] && vus.add(it.foodId))));
+    return [...vus].slice(0, 20).map((id) => FOOD_BY_ID[id]);
+  }
   function openFoodPicker(ctx, date, slotId) {
-    const rows = (liste) => liste.map((f) => `<button class="list-row" data-act="pick" data-id="${f.id}">
+    const rows = (liste) => liste.map((f) => `<button class="list-row" data-act="pick" data-id="${esc(f.id)}">
     <span class="emo">${f.emoji}</span>
-    <span><b>${esc(f.name)}</b><small>${esc(CATEGORY_LABELS[f.category])} · ${f.kcal} kcal / 100 g</small></span>
-    <span class="kcal">+${Math.round(f.kcal * f.unitGrams / 100)} kcal</span>
+    <span><b>${esc(f.name)}</b><small>${f.kcal} kcal / 100 g</small></span>
+    <span class="kcal">${esc(unitsLabel(f, f.unitGrams))}<br>${Math.round(f.kcal * f.unitGrams / 100)} kcal</span>
   </button>`).join("");
+    const recents = alimentsRecents(ctx.state.days);
+    const perso = Object.keys(ctx.state.mesAliments || {}).length;
+    const rayons = [...recents.length ? [["recents", "Récents"]] : [], ...perso ? [["perso", "Mes aliments"]] : [], ...Object.entries(CATEGORY_LABELS).filter(([c]) => c !== "perso")];
+    let rayon = rayons[0][0];
     openSheet({
       title: "Ajouter un aliment",
       body: `
-    <div class="field"><input class="input" id="q" type="search" placeholder="Rechercher un aliment…" autocomplete="off"></div>
-    <div id="liste">${rows(FOODS.slice(0, 40))}</div>`,
+    <div class="field"><input class="input" id="q" type="search" placeholder="Rechercher : clémentine, pain noir…" aria-label="Rechercher un aliment" autocomplete="off"></div>
+    <div class="chips rayons">${rayons.map(([c, n]) => `<button class="chip" data-c="${c}">${esc(n)}</button>`).join("")}</div>
+    <div id="liste"></div>
+    <button class="btn ghost small" id="creer" style="margin-top:14px">Créer un aliment</button>`,
       onMount(body) {
-        const liste = body.querySelector("#liste");
-        const attach = () => bindActions(liste, {
-          pick: ({ id }) => {
-            const f = FOOD_BY_ID[id];
-            ctx.update((s) => {
-              const meal = s.days[date].menu[slotId];
-              const deja = meal.items.find((it) => it.foodId === id);
-              if (deja) deja.grams += f.unitGrams;
-              else meal.items.push({ foodId: id, grams: f.unitGrams, checked: false });
-            });
-            closeSheet();
-            toast(`${f.name} ajouté`);
-          }
-        });
-        attach();
-        body.querySelector("#q").addEventListener("input", (e) => {
-          const q = e.target.value.trim().toLowerCase();
-          const res = q ? FOODS.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 60) : FOODS.slice(0, 40);
-          liste.innerHTML = res.length ? rows(res) : '<div class="empty-state">Aucun aliment trouvé</div>';
-          attach();
+        const liste = body.querySelector("#liste"), champ = body.querySelector("#q");
+        const montrer = () => {
+          const q = champ.value.trim();
+          const res = q ? chercherAliments(q).slice(0, 80) : rayon === "recents" ? recents : tousLesAliments().filter((f) => f.category === rayon);
+          qsa(".rayons .chip", body).forEach((b) => b.classList.toggle("on", !q && b.dataset.c === rayon));
+          liste.innerHTML = res.length ? rows(res) : `<div class="empty-state">« ${esc(q)} » n'est pas dans la liste. Crée-le ci-dessous avec les valeurs de l'emballage.</div>`;
+          bindActions(liste, { pick: ({ id }) => ajouterAliment(ctx, date, slotId, id) });
+        };
+        champ.addEventListener("input", montrer);
+        qsa(".rayons .chip", body).forEach((b) => b.addEventListener("click", () => {
+          rayon = b.dataset.c;
+          champ.value = "";
+          montrer();
+        }));
+        body.querySelector("#creer").addEventListener("click", () => creerAliment(ctx, date, slotId, champ.value.trim()));
+        montrer();
+      }
+    });
+  }
+  function creerAliment(ctx, date, slotId, nom) {
+    const c = (id, label, req) => `<div class="field"><label for="${id}">${label}</label><input class="input" id="${id}" inputmode="decimal" autocomplete="off" placeholder="${req ? "" : "facultatif"}"></div>`;
+    openSheet({
+      title: "Créer un aliment",
+      body: `
+    <div class="field"><label for="a-nom">Nom</label><input class="input" id="a-nom" maxlength="60" autocomplete="off" value="${esc(nom)}"></div>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-2)">Recopie les valeurs <b>pour 100 g</b> de l'emballage.</p>
+    <div class="row2">${c("a-kcal", "Calories (kcal)", 1)}${c("a-p", "Protéines (g)")}${c("a-g", "Glucides (g)")}${c("a-l", "Lipides (g)")}</div>
+    ${c("a-u", "Poids d'une portion (g)")}
+    <p class="hint" id="a-err" role="alert" style="color:#C4553C;margin-bottom:10px"></p>
+    <button class="btn" id="a-ok">Continuer</button>`,
+      onMount(body) {
+        const v = (id) => body.querySelector("#" + id).value.trim().replace(",", ".");
+        const err = (t) => {
+          body.querySelector("#a-err").textContent = t;
+        };
+        body.querySelector("#a-ok").addEventListener("click", () => {
+          const name = v("a-nom"), [kcal, protein, carbs, fat, u] = ["a-kcal", "a-p", "a-g", "a-l", "a-u"].map((i) => v(i) === "" ? null : Number(v(i)));
+          if (!name) return err("Donne un nom à cet aliment.");
+          if (kcal === null || !(kcal >= 0 && kcal <= 900)) return err("Entre les calories pour 100 g, entre 0 et 900.");
+          if ([protein, carbs, fat].some((x) => x !== null && !(x >= 0 && x <= 100)) || protein + carbs + fat > 101) return err("Protéines, glucides et lipides : 100 g au total au maximum.");
+          if (u !== null && !(u >= 1 && u <= 2000)) return err("Le poids d'une portion doit être entre 1 et 2000 g.");
+          const f = { id: "p-" + Date.now(), name: body.querySelector("#a-nom").value.trim(), kcal, protein: protein || 0, carbs: carbs || 0, fat: fat || 0, unitGrams: u || 100 };
+          enregistrerPerso(f);
+          ctx.update((s) => {
+            (s.mesAliments || (s.mesAliments = {}))[f.id] = f;
+          });
+          ajouterAliment(ctx, date, slotId, f.id);
         });
       }
     });
@@ -3591,6 +4250,7 @@ main {
       bind
     };
   }
+  var deRecette = (l) => l.filter((f) => !/^[xp]-/.test(f.id));
   function openExcludePicker(ctx) {
     const rows = (liste) => liste.map((f) => `<button class="list-row" data-act="pick" data-id="${f.id}">
     <span class="emo">${f.emoji}</span>
@@ -3600,7 +4260,7 @@ main {
     openSheet({
       title: "Exclure un aliment",
       body: `<div class="field"><input class="input" id="q" type="search" placeholder="Rechercher…" autocomplete="off"></div>
-    <div id="liste">${rows(FOODS.slice(0, 40))}</div>`,
+    <div id="liste">${rows(deRecette(FOODS).slice(0, 40))}</div>`,
       onMount(body) {
         const liste = body.querySelector("#liste");
         const attach = () => bindActions(liste, {
@@ -3617,7 +4277,7 @@ main {
         attach();
         body.querySelector("#q").addEventListener("input", (e) => {
           const q = e.target.value.trim().toLowerCase();
-          const res = q ? FOODS.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 60) : FOODS.slice(0, 40);
+          const res = deRecette(q ? chercherAliments(q) : FOODS).slice(0, 40);
           liste.innerHTML = res.length ? rows(res) : '<div class="empty-state">Aucun résultat</div>';
           attach();
         });

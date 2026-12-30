@@ -6,4 +6,4 @@ Application autonome (un seul fichier, `index.html`), indépendante du site Rais
 - Les séances de muscu sont décrites dans `SE` (celles avec haltères finissent par `1`), leur ordre dans `SEQ` (haltères, à la suite de la dernière faite) et `ROT` (sans matériel, par jour). `plan()` compose la séance ; les séries avec charge sont notées dans `days[date].sets`.
 - Le suivi est gardé dans le navigateur (`localStorage`) et, lorsque la page est ouverte sur claude.ai, dans le compte de la personne.
 - L'onglet Suivi (`suivi()`) range les photos datées avec `assets`, garde photos, mesures et analyses dans la base privée (`ph-`, `me-`, `ia-`) et demande les notes à Claude avec `sample`. Les poses sont décrites dans `PO`.
-- `kiwi/` : Kiwi, application de menus et de calories, installable (fichiers autonomes).
+- `kiwi/` : Kiwi, application de menus et de calories, installable (fichiers autonomes). Les aliments sont dans `RAW` (recettes) et `PLUS` (journal) ; ceux créés dans l’application sont dans `mesAliments`.
