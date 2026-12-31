@@ -7,3 +7,10 @@ Application autonome (un seul fichier, `index.html`), indépendante du site Rais
 - Le suivi est gardé dans le navigateur (`localStorage`) et, lorsque la page est ouverte sur claude.ai, dans le compte de la personne.
 - L'onglet Suivi (`suivi()`) range les photos datées avec `assets`, garde photos, mesures et analyses dans la base privée (`ph-`, `me-`, `ia-`) et demande les notes à Claude avec `sample`. Les poses sont décrites dans `PO`.
 - `kiwi/` : Kiwi, application de menus et de calories, installable (fichiers autonomes). Les aliments sont dans `RAW` (recettes) et `PLUS` (journal) ; ceux créés dans l’application sont dans `mesAliments`.
+
+## Photo du repas (Kiwi)
+
+`kiwi/api/photo.js` est une fonction Vercel qui demande à Claude d'estimer les aliments d'une photo. Elle reste désactivée tant que ces deux variables ne sont pas définies dans Vercel (Settings → Environment Variables), puis le projet redéployé :
+
+- `ANTHROPIC_API_KEY` : clé du compte Claude Console ;
+- `KIWI_CODE` : code personnel, demandé une fois par l'application, pour que personne d'autre n'utilise le crédit.

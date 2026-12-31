@@ -400,6 +400,23 @@ main {
 .gram .chip { padding: 0; justify-content: center; font-weight: 700; }
 .gram .input { text-align: center; font-size: 20px; font-weight: 700; padding: 10px 4px; -moz-appearance: textfield; }
 .gram .input::-webkit-inner-spin-button { display: none; }
+.ph-img { display: block; width: 100%; max-height: 210px; object-fit: cover; border-radius: var(--r-md); margin-bottom: 12px; }
+.ph-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 104px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ph-row input[type=checkbox], .ph-place input { width: 24px; height: 24px; accent-color: var(--v-600); margin: 0; }
+.ph-row label b { display: block; font-size: 15px; line-height: 1.25; overflow-wrap: break-word; }
+.ph-row label small { color: var(--muted); font-size: 12.5px; }
+.ph-row .g { display: flex; align-items: center; gap: 6px; }
+.ph-row .g .input { min-width: 0; text-align: center; font-weight: 700; padding: 11px 4px; }
+.ph-row.off label, .ph-row.off .g { opacity: .45; }
+.ph-total { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 14px 0; }
+.ph-total b { font-size: 24px; white-space: nowrap; }
+.ph-total small { color: var(--muted); font-size: 13px; text-align: right; }
+.ph-place { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 14px; font-size: 14.5px; }
+.ph-txt { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.ph-err { margin: 0 0 12px; font-size: 14.5px; line-height: 1.4; color: #C4553C; }
+.ph-wait { height: 6px; border-radius: 3px; overflow: hidden; background: var(--v-100); margin: 4px 0 14px; }
+.ph-wait i { display: block; width: 40%; height: 100%; border-radius: 3px; background: var(--v-500); animation: ph 1.4s ease-in-out infinite alternate; }
+@keyframes ph { to { transform: translateX(150%); } }
 .chips.rayons { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; }
 .rayons .chip { flex: none; }
 .food-row .check { background-clip: content-box; padding: 9px; }
@@ -1863,7 +1880,7 @@ main {
   }
   Object.values(state.mesAliments || {}).forEach(enregistrerPerso);
   function tousLesAliments() {
-    return Object.keys(state.mesAliments || {}).map((id) => FOOD_BY_ID[id]).concat(FOODS);
+    return Object.keys(state.mesAliments || {}).map((id) => FOOD_BY_ID[id]).filter((f) => !f.photo).concat(FOODS);
   }
   var simplifier = (t) => t.toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9%]+/g, " ").trim();
   // Sans accents, mots dans n'importe quel ordre, singulier ou pluriel ; les noms qui commencent pareil d'abord.
@@ -2979,6 +2996,8 @@ main {
     changer de recette ou ajouter un aliment.
   </div>`}
 
+  <button class="btn" data-act="photo" style="margin-bottom:14px">📷 Compter avec une photo</button>
+
   <h2 class="section-title">
     <span>Menu du jour</span>
     <button class="action" data-act="regenerate">↻ Regénérer</button>
@@ -3062,6 +3081,7 @@ main {
             d.water = d.water === v ? v - 1 : v;
           });
         },
+        photo: () => photoRepas(ctx, date, null),
         "hide-tip": () => ctx.update((s) => {
           s.astuceCachee = true;
         }),
@@ -3158,13 +3178,15 @@ main {
         <span class="emo">🍽️</span>
         Aucun repas prévu pour ce créneau.
       </div>
-      <button class="btn" data-act="compose">Composer avec mes aliments</button>
+      <button class="btn" data-act="photo">📷 Prendre mon repas en photo</button>
+      <button class="btn ghost" data-act="compose" style="margin-top:10px">Composer avec mes aliments</button>
       <button class="btn ghost" data-act="choose" style="margin-top:10px">Choisir une recette</button>`,
         bottom: `<button data-act="back"><span class="glyph">‹</span>Retour</button>
       <button data-act="choose"><span class="glyph">🍽️</span>Choisir</button>
       <button data-act="recipes"><span class="glyph">📖</span>Recettes</button>`,
         bind: () => ({
           back: () => ctx.go("home"),
+          photo: () => photoRepas(ctx, date, slotId),
           compose: () => openFoodPicker(ctx, date, slotId),
           choose: () => openRecipePicker(ctx, slotId),
           recipes: () => ctx.go("recipes")
@@ -3197,7 +3219,7 @@ main {
 
   <div class="actions-grid">
     <button data-act="add-food"><span class="glyph">➕</span>Ajouter un aliment</button>
-    <button data-act="scan"><span class="beta">BÊTA</span><span class="glyph">📷</span>Scanner</button>
+    <button data-act="photo"><span class="glyph">📷</span>Photo du repas</button>
     <button data-act="alternative"><span class="glyph">🔄</span>Autre recette</button>
     <button data-act="move"><span class="glyph">🔀</span>Changer de créneau</button>
     <button data-act="duplicate"><span class="glyph">📋</span>Dupliquer</button>
@@ -3247,7 +3269,7 @@ main {
         }),
         edit: ({ i }) => openQuantitySheet(ctx, date, slotId, Number(i)),
         "add-food": () => openFoodPicker(ctx, date, slotId),
-        scan: () => toast("Le scan de code-barres arrive dans une prochaine version 📷"),
+        photo: () => photoRepas(ctx, date, slotId),
         alternative: () => proposeAlternative(ctx, date, slotId),
         move: () => openMoveSheet(ctx, date, slotId),
         duplicate: () => openDuplicateSheet(ctx, date, slotId),
@@ -3353,7 +3375,7 @@ main {
     <span class="kcal">${esc(unitsLabel(f, f.unitGrams))}<br>${Math.round(f.kcal * f.unitGrams / 100)} kcal</span>
   </button>`).join("");
     const recents = alimentsRecents(ctx.state.days);
-    const perso = Object.keys(ctx.state.mesAliments || {}).length;
+    const perso = Object.values(ctx.state.mesAliments || {}).filter((f) => !f.photo).length;
     const rayons = [...recents.length ? [["recents", "Récents"]] : [], ...perso ? [["perso", "Mes aliments"]] : [], ...Object.entries(CATEGORY_LABELS).filter(([c]) => c !== "perso")];
     let rayon = rayons[0][0];
     openSheet({
@@ -3380,6 +3402,229 @@ main {
         }));
         body.querySelector("#creer").addEventListener("click", () => creerAliment(ctx, date, slotId, champ.value.trim()));
         montrer();
+      }
+    });
+  }
+  // Photo réduite et réencodée : envoi plus léger, sans position GPS ni autres informations du fichier.
+  async function reduirePhoto(fichier) {
+    const url = URL.createObjectURL(fichier);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.82);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  var CLE_CODE = "kiwi.code-photo";
+  var ERREURS_PHOTO = {
+    inactif: "L'analyse des photos n'est pas encore activée sur cette application.",
+    code: "Ce code n'est pas le bon. Vérifie-le et réessaie.",
+    photo: "Cette photo n'a pas pu être lue. Essaie avec une autre.",
+    cle: "La clé Claude enregistrée dans Vercel n'est pas acceptée.",
+    credit: "Il n'y a plus de crédit sur le compte Claude Console.",
+    limite: "Trop de demandes d'un coup. Réessaie dans une minute.",
+    reseau: "Pas de réponse. Vérifie ta connexion et réessaie.",
+    analyse: "L'analyse n'a pas abouti. Réessaie, ou ajoute les aliments à la main."
+  };
+  function photoRepas(ctx, date, slotId, reprise = {}) {
+    let { photo = null, precision = "", erreur = "" } = reprise;
+    const lireCode = () => {
+      try {
+        return localStorage.getItem(CLE_CODE) || "";
+      } catch {
+        return "";
+      }
+    };
+    const demanderCode = !lireCode() || erreur === "code";
+    openSheet({
+      title: "Photo du repas",
+      body: `
+    ${photo ? `<img class="ph-img" src="${photo}" alt="Ton repas">` : `<p class="ph-txt">Prends l'assiette entière, d'un peu au-dessus, avec un couvert à côté pour donner l'échelle.</p>`}
+    <p class="ph-err" id="ph-err" role="alert">${esc(ERREURS_PHOTO[erreur] || "")}</p>
+    ${demanderCode ? `<div class="field"><label for="ph-code">Ton code photo</label><input class="input" id="ph-code" type="password" autocomplete="off" maxlength="80"><div class="hint">Demandé une seule fois sur ce téléphone.</div></div>` : ""}
+    <div class="field"><label for="ph-prec">Précision (facultatif)</label><input class="input" id="ph-prec" maxlength="200" autocomplete="off" placeholder="Ex. : cuit avec 1 c. à soupe d'huile" value="${esc(precision)}"></div>
+    ${photo ? `<button class="btn" id="ph-go" style="margin-bottom:10px">Analyser cette photo</button>` : ""}
+    <button class="btn ${photo ? "ghost" : ""}" data-src="ph-cam">${photo ? "Reprendre une photo" : "Prendre une photo"}</button>
+    <button class="btn ghost" data-src="ph-gal" style="margin-top:10px">Choisir dans mes photos</button>
+    <input type="file" id="ph-cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="ph-gal" accept="image/*" hidden>
+    <p class="ph-txt" style="margin:14px 0 0;font-size:12.5px">La photo est envoyée à Claude, l'IA d'Anthropic, pour être analysée. Kiwi ne la garde pas.</p>`,
+      onMount(body) {
+        const $ = (id) => body.querySelector("#" + id);
+        const err = (t) => {
+          $("ph-err").textContent = t;
+        };
+        const lancer = () => {
+          precision = $("ph-prec").value.trim();
+          const code = demanderCode ? $("ph-code").value.trim() : lireCode();
+          if (!code) return err("Entre ton code photo pour lancer l'analyse."), $("ph-code").focus();
+          analyserPhoto(ctx, date, slotId, photo, precision, code);
+        };
+        const recevoir = async (e) => {
+          const f = e.target.files[0];
+          e.target.value = "";
+          if (!f) return;
+          try {
+            photo = await reduirePhoto(f);
+          } catch {
+            return err(ERREURS_PHOTO.photo);
+          }
+          if (!body.isConnected) return;
+          const saisi = demanderCode ? $("ph-code").value.trim() : lireCode();
+          if (saisi) return lancer();
+          photoRepas(ctx, date, slotId, { photo, precision: $("ph-prec").value.trim() });
+        };
+        ["ph-cam", "ph-gal"].forEach((id) => $(id).addEventListener("change", recevoir));
+        qsa("[data-src]", body).forEach((b) => b.addEventListener("click", () => $(b.dataset.src).click()));
+        if (photo) $("ph-go").addEventListener("click", lancer);
+        if (!erreur) fetch("/api/photo").then((r) => r.json()).then((r) => {
+          if (r.actif === false && body.isConnected) err(ERREURS_PHOTO.inactif);
+        }).catch(() => {
+        });
+      }
+    });
+  }
+  function analyserPhoto(ctx, date, slotId, photo, precision, code) {
+    const arret = new AbortController();
+    openSheet({
+      title: "Analyse en cours",
+      body: `<img class="ph-img" src="${photo}" alt="Ton repas">
+    <div class="ph-wait"><i></i></div>
+    <p class="ph-txt" role="status">Je repère les aliments et j'estime les quantités. Cela peut prendre jusqu'à une minute.</p>
+    <button class="btn ghost" id="ph-stop">Annuler</button>`,
+      async onMount(body) {
+        body.querySelector("#ph-stop").addEventListener("click", () => {
+          arret.abort();
+          photoRepas(ctx, date, slotId, { photo, precision });
+        });
+        const minuteur = setTimeout(() => arret.abort(), 120000);
+        let res, erreur = "";
+        try {
+          const r = await fetch("/api/photo", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-kiwi-code": encodeURIComponent(code) },
+            body: JSON.stringify({ image: photo.split(",")[1], precision }),
+            signal: arret.signal
+          });
+          res = await r.json().catch(() => ({}));
+          if (!r.ok || !Array.isArray(res.aliments)) erreur = ERREURS_PHOTO[res.erreur] ? res.erreur : "analyse";
+        } catch {
+          erreur = "reseau";
+        }
+        clearTimeout(minuteur);
+        try {
+          if (erreur === "code") localStorage.removeItem(CLE_CODE);
+          else if (!erreur) localStorage.setItem(CLE_CODE, code);
+        } catch {
+        }
+        if (!body.isConnected || !qs("#sheet-host").classList.contains("on")) return;
+        if (erreur) return photoRepas(ctx, date, slotId, { photo, precision, erreur });
+        verifierPhoto(ctx, date, slotId, photo, precision, res);
+      }
+    });
+  }
+  function verifierPhoto(ctx, date, slotId, photo, precision, res) {
+    const borne = (v, max) => Math.min(max, Math.max(0, Number(v) || 0));
+    const lignes = res.aliments.slice(0, 20).map((a) => ({
+      name: String(a.nom || "Aliment").slice(0, 60),
+      emoji: String(a.emoji || "🍽️").slice(0, 8),
+      g: Math.max(1, Math.round(borne(a.grammes, 5000))),
+      kcal: Math.round(borne(a.kcal, 900)),
+      protein: borne(a.proteines, 100),
+      carbs: borne(a.glucides, 100),
+      fat: borne(a.lipides, 100),
+      ok: true
+    }));
+    const h = new Date().getHours() + new Date().getMinutes() / 60;
+    let creneau = slotId || (h < 11 ? "petit-dejeuner" : h < 15 ? "dejeuner" : h < 18.5 ? "gouter" : "diner");
+    const repas = () => (ctx.state.days[date] || { menu: {} }).menu[creneau];
+    const recommencer = `<button class="btn ghost" id="ph-re" style="margin-top:10px">Reprendre la photo</button>`;
+    openSheet({
+      title: lignes.length ? "Vérifie ton repas" : "Rien trouvé",
+      body: `<img class="ph-img" src="${photo}" alt="Ton repas">` + (!lignes.length ? `<p class="ph-txt">Je ne vois rien à manger sur cette photo. Essaie de plus près, avec plus de lumière.</p>${recommencer}` : `
+    <p class="ph-txt">Ce sont des estimations : corrige les grammes et décoche ce que tu n'as pas mangé.${res.confiance === "faible" ? " <b>Photo difficile à lire, vérifie bien.</b>" : ""}${res.remarque ? "<br>" + esc(String(res.remarque)) : ""}</p>
+    ${lignes.map((l, i) => `<div class="ph-row" data-l="${i}">
+      <input type="checkbox" id="ph-c${i}" checked>
+      <label for="ph-c${i}"><b>${esc(l.emoji)} ${esc(l.name)}</b><small></small></label>
+      <span class="g"><input class="input" type="number" inputmode="numeric" min="1" max="5000" value="${l.g}" aria-label="Grammes, ${esc(l.name)}">g</span>
+    </div>`).join("")}
+    <div class="ph-total"><b id="ph-kcal"></b><small id="ph-mac"></small></div>
+    ${slotId ? "" : `<div class="field"><label for="ph-slot">Repas</label><select class="input" id="ph-slot">${SLOTS.map((s) => `<option value="${s.id}" ${s.id === creneau ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></div>`}
+    <label class="ph-place" id="ph-place"><input type="checkbox"><span></span></label>
+    <button class="btn" id="ph-ok">Ajouter à mon repas</button>${recommencer}`),
+      onMount(body) {
+        const $ = (id) => body.querySelector("#" + id);
+        $("ph-re").addEventListener("click", () => photoRepas(ctx, date, slotId, { precision }));
+        if (!lignes.length) return;
+        const calcul = () => {
+          const t = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+          lignes.forEach((l, i) => {
+            const el = body.querySelector(`[data-l="${i}"]`);
+            el.classList.toggle("off", !l.ok);
+            el.querySelector("small").textContent = `${Math.round(l.kcal * l.g / 100)} kcal`;
+            if (l.ok) Object.keys(t).forEach((k) => t[k] += l[k] * l.g / 100);
+          });
+          $("ph-kcal").textContent = `${Math.round(t.kcal)} kcal`;
+          $("ph-mac").textContent = `P ${Math.round(t.protein)} g · G ${Math.round(t.carbs)} g · L ${Math.round(t.fat)} g`;
+          $("ph-ok").disabled = !lignes.some((l) => l.ok);
+        };
+        const place = () => {
+          const m = repas(), el = $("ph-place");
+          el.hidden = !m || !m.items.length;
+          el.style.display = el.hidden ? "none" : "";
+          el.querySelector("input").checked = !el.hidden && !m.items.some((it) => it.checked);
+          if (m) el.querySelector("span").textContent = `Remplacer « ${m.name} »`;
+        };
+        lignes.forEach((l, i) => {
+          const [coche, g] = body.querySelector(`[data-l="${i}"]`).querySelectorAll("input");
+          coche.addEventListener("change", () => {
+            l.ok = coche.checked;
+            calcul();
+          });
+          g.addEventListener("focus", () => g.select());
+          g.addEventListener("input", () => {
+            l.g = Math.min(5000, Math.max(1, Math.round(Number(g.value)) || 1));
+            calcul();
+          });
+        });
+        if (!slotId) $("ph-slot").addEventListener("change", (e) => {
+          creneau = e.target.value;
+          place();
+        });
+        calcul();
+        place();
+        $("ph-ok").addEventListener("click", () => {
+          const gardes = lignes.filter((l) => l.ok), remplacer = $("ph-place").querySelector("input").checked;
+          const nouveaux = [];
+          const items = gardes.map((l, i) => {
+            const nom = simplifier(l.name);
+            let f = FOODS.find((x) => simplifier(x.name) === nom && Math.abs(x.kcal - l.kcal) <= Math.max(10, l.kcal * 0.1));
+            if (!f) {
+              f = { id: `p-${Date.now()}-${i}`, name: l.name, emoji: l.emoji, kcal: l.kcal, protein: l.protein, carbs: l.carbs, fat: l.fat, unitGrams: l.g, photo: true };
+              enregistrerPerso(f);
+              nouveaux.push(f);
+            }
+            return { foodId: f.id, grams: l.g, checked: true };
+          });
+          ctx.update((s) => {
+            nouveaux.forEach((f) => (s.mesAliments || (s.mesAliments = {}))[f.id] = f);
+            const d = s.days[date] || (s.days[date] = { menu: {}, water: 0, exercices: [], poids: null });
+            if (remplacer || !d.menu[creneau]) d.menu[creneau] = { recipeId: null, name: "Mon repas", emojis: gardes.slice(0, 2).map((l) => l.emoji), items: [] };
+            d.menu[creneau].items.push(...items);
+          });
+          closeSheet();
+          toast(`${$("ph-kcal").textContent} ajoutées à ton repas`);
+        });
       }
     });
   }
