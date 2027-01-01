@@ -14,3 +14,7 @@ Application autonome (un seul fichier, `index.html`), indépendante du site Rais
 
 - `ANTHROPIC_API_KEY` : clé du compte Claude Console ;
 - `KIWI_CODE` : code personnel, demandé une fois par l'application, pour que personne d'autre n'utilise le crédit.
+
+## Kiwi dans Claude
+
+La même page fonctionne aussi comme artefact Claude : les photos y sont analysées avec l'abonnement de la personne et le journal est gardé dans son compte. `python3 outils/kiwi-claude.py sortie.html` prépare la page à publier.
