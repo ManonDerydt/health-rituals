@@ -1168,7 +1168,14 @@ main {
   }
   var alerteCompte = false;
   function etatCompte(ok) {
-    if (!ok && !alerteCompte) toast("Sauvegarde dans ton compte impossible. C'est gardé sur cet appareil.");
+    // Une personne invitée ne peut en général pas écrire dans le compte : on le dit une seule fois.
+    let vu = null;
+    try {
+      vu = localStorage.getItem("kiwi.compte");
+      if (ok || !vu) localStorage.setItem("kiwi.compte", ok ? "oui" : "non");
+    } catch {
+    }
+    if (!ok && !alerteCompte && vu !== "non") setTimeout(() => toast(vu === "oui" ? "Sauvegarde dans ton compte impossible. C'est gardé sur cet appareil." : "Ton journal est gardé sur cet appareil."), 2400);
     alerteCompte = !ok;
   }
   function noterChangements() {
@@ -3566,8 +3573,8 @@ Réponds uniquement avec un objet JSON de cette forme :
     credit: "Il n'y a plus de crédit sur le compte Claude Console.",
     limite: "Trop de demandes d'un coup. Réessaie dans une minute.",
     refus: "Claude n'a pas l'autorisation d'analyser la photo. Ferme Kiwi, rouvre-le, puis accepte la demande.",
-    indisponible: "L'analyse des photos n'est pas disponible ici. Ouvre Kiwi depuis ton compte Claude.",
-    forfait: "Tu as atteint la limite d'utilisation de ton abonnement Claude. Réessaie plus tard.",
+    indisponible: "Pour analyser une photo, connecte-toi à ton compte Claude, gratuit ou payant, puis rouvre Kiwi.",
+    forfait: "Tu as atteint la limite d'utilisation de ton compte Claude. Réessaie plus tard.",
     session: "Reconnecte-toi à Claude, puis réessaie.",
     reseau: "Pas de réponse. Vérifie ta connexion et réessaie.",
     analyse: "L'analyse n'a pas abouti. Réessaie, ou ajoute les aliments à la main."
@@ -3594,7 +3601,7 @@ Réponds uniquement avec un objet JSON de cette forme :
     <button class="btn ghost" data-src="ph-gal" style="margin-top:10px">Choisir dans mes photos</button>`}
     <input type="file" id="ph-cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="ph-gal" accept="image/*" hidden>
-    <p class="ph-txt" style="margin:14px 0 0;font-size:12.5px">La photo est envoyée à Claude, l'IA d'Anthropic, pour être analysée${DANS_CLAUDE ? " avec ton abonnement" : ""}. Kiwi ne la garde pas.</p>`,
+    <p class="ph-txt" style="margin:14px 0 0;font-size:12.5px">La photo est envoyée à Claude, l'IA d'Anthropic, pour être analysée${DANS_CLAUDE ? " avec ton compte Claude" : ""}. Kiwi ne la garde pas.</p>`,
       onMount(body) {
         const $ = (id) => body.querySelector("#" + id);
         const err = (t) => {
